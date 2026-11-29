@@ -29,11 +29,9 @@ const NAME_FONT_SIZE := 17
 const NAME_MIN_FONT_SIZE := 13
 const HOVER_Z := 5
 const HOVER_SCALE := 1.14
-const DEAD_HOVER_SCALE := 1.38
-## Cards standing in a slot rest at the regular hover size...
+## Cards standing in a slot rest at the regular hover size and grow by this on hover.
 const SLOTTED_SCALE := 1.14
-## ...and their hover grows 1.5 times as much as the regular one.
-const SLOTTED_HOVER_SCALE := 1.21
+const SLOTTED_HOVER_SCALE := 1.16
 const DRAG_Z := 32
 const MARK_COLOR := Color(0.65, 1.0, 0.36)
 
@@ -228,13 +226,13 @@ func _set_hovered(value: bool, immediate: bool = false) -> void:
 	_hovered = value
 	if _hover_tween != null:
 		_hover_tween.kill()
-	var enlarged := HOVER_SCALE
-	if look == Look.DEAD:
-		enlarged = DEAD_HOVER_SCALE
-	elif slotted:
-		enlarged = SLOTTED_HOVER_SCALE
-	var target_scale := base_scale * enlarged if value else base_scale
+	var target_scale := base_scale
 	if value:
+		if look == Look.DEAD:
+			# Shrunk graveyard cards return to their original card size while hovered.
+			target_scale = Vector2.ONE
+		else:
+			target_scale *= SLOTTED_HOVER_SCALE if slotted else HOVER_SCALE
 		if _pop_tween != null and _pop_tween.is_running():
 			_pop_tween.kill()
 		z_index = HOVER_Z
