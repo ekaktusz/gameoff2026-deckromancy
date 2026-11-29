@@ -21,6 +21,7 @@ texture = ExtResource("2")
 texture = ExtResource("4")
 
 [node name="Vignette" type="Sprite2D" parent="Background"]
+self_modulate = Color(1, 1, 1, 0.65)
 texture = ExtResource("vignette")
 
 [node name="Title" type="Label" parent="."]
