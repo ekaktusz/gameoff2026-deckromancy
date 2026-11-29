@@ -4,6 +4,8 @@ extends SceneTree
 const DEFAULT_GRADIENT := preload("res://assets/units/unit_gradient.tres")
 const BATTLE_TEXTURE := preload("res://assets/backgrounds/battle_bg.png")
 const BONE_WARD := preload("res://Gameplay/Units/bone_ward.tres")
+const GRAVE_HOUND := preload("res://Gameplay/Units/grave_hound.tres")
+const ROOK_CAPTAIN := preload("res://Gameplay/Units/rook_captain.tres")
 const BUTTON_TEXTURE := preload("res://assets/ui/button.png")
 
 var _failed := false
@@ -24,7 +26,7 @@ func _check_gameplay() -> void:
 	menu.free()
 	_check_portraits()
 	_check_abilities()
-	_check_strike_strongest()
+	_check_target_shifts()
 	_check_screen_shake()
 	_check_deaths()
 	_check_graveyard_persistence()
@@ -56,8 +58,8 @@ func _check_gameplay() -> void:
 	next_encounter.portrait_gradient.gradient.set_color(0, Color.AQUAMARINE)
 	next_encounter.portrait_gradient.gradient.set_color(1, Color.BLACK)
 	game.encounters.assign([encounter, next_encounter])
-	var rook := load("res://Gameplay/Units/rook_captain.tres") as UnitDefinition
-	var hound := load("res://Gameplay/Units/grave_hound.tres") as UnitDefinition
+	var rook := ROOK_CAPTAIN as UnitDefinition
+	var hound := GRAVE_HOUND as UnitDefinition
 	var guard := load("res://Gameplay/Units/silt_guard.tres") as UnitDefinition
 	var spare := BONE_WARD
 	game.enemy_pool.assign([hound, rook, guard, spare])
@@ -739,53 +741,97 @@ func _check_graveyard_persistence() -> void:
 	_expect(run.graveyard.back() == newest, "The newest unit stays in the graveyard")
 
 
-func _check_strike_strongest() -> void:
+func _check_target_shifts() -> void:
 	var gatekeeper := load("res://Gameplay/Units/gatekeeper.tres") as UnitDefinition
+	var inner := load("res://Gameplay/Units/inner_gatekeeper.tres") as UnitDefinition
+	var hound := GRAVE_HOUND as UnitDefinition
+	var rook := ROOK_CAPTAIN as UnitDefinition
 	_expect(
-		gatekeeper.ability == UnitDefinition.Ability.STRIKE_STRONGEST,
-		"Gatekeeper strikes the strongest foe"
+		gatekeeper.ability == UnitDefinition.Ability.SHIFT_TO_STRONGEST,
+		"Gatekeeper shifts to the strongest foe"
 	)
+	_expect(
+		inner.ability == UnitDefinition.Ability.SHIFT_TO_MIGHTIEST,
+		"Inner Gatekeeper shifts to the mightiest foe"
+	)
+
+	# Gatekeeper steps into the empty slot in front of the ally with the most HP.
+	var run := DeckRun.new()
+	var weak := UnitState.new(_test_unit(9, 5))
+	var strong := UnitState.new(_test_unit(1, 30))
+	run.army.assign([weak, strong])
 	var encounter := EncounterDefinition.new()
 	encounter.enemies.append(gatekeeper)
-
-	# Cross-lane duel: the weak ally duels it, but it strikes the strongest ally.
-	var run := DeckRun.new()
-	var weak := UnitState.new(_test_unit(3, 5))
-	var strong := UnitState.new(_test_unit(3, 30))
-	run.army.assign([weak, strong])
-	var battle := BattleState.new(run, encounter)
-	battle.allies.fill(null)
-	battle.allies[0] = weak
-	battle.allies[4] = strong
-	var strike := _attack_by(battle.plan_attacks(), gatekeeper)
-	_expect(strike != null and strike.target == strong, "Gatekeeper ignores its duel partner")
-	_expect(strike != null and strike.to_column == 4, "Gatekeeper lunges at the strong ally")
-
-	# Hits add up: 3 from the front plus 14 from the Gatekeeper kill a 16 HP ally once.
-	var front := UnitDefinition.new()
-	front.attack = 3
-	front.hp = 50
-	encounter.enemies.assign([front, gatekeeper])
-	run = DeckRun.new()
-	var tank := UnitState.new(_test_unit(1, 16))
-	var other := UnitState.new(_test_unit(1, 10))
-	run.army.assign([tank, other])
-	battle = BattleState.new(run, encounter)
-	battle.allies.fill(null)
-	battle.enemies.fill(null)
-	battle.allies[1] = tank
-	battle.allies[4] = other
-	battle.enemies[1] = UnitState.new(front)
-	battle.enemies[3] = UnitState.new(gatekeeper)
-	var events := battle.plan_attacks()
-	strike = _attack_by(events, gatekeeper)
-	_expect(strike != null and strike.target == tank, "Gatekeeper picks the most HP left")
-	var deaths := events.filter(
-		func(event: BattleEvent) -> bool:
-			return event.kind == BattleEvent.Kind.DEATH and event.unit == tank
+	var battle := _formation(run, encounter, [weak, null, null, null, strong])
+	var keeper := battle.enemies[2]
+	var shifts := battle.begin_round()
+	_expect(battle.enemies[4] == keeper, "Gatekeeper shifts in front of the most HP")
+	_expect(
+		shifts.size() == 1 and shifts[0].unit == keeper and not shifts[0].swapped,
+		"An empty target slot needs no swap"
 	)
-	_expect(deaths.size() == 1, "Damage from two attackers adds up to one death")
-	_expect(deaths.size() == 1 and deaths[0].column == 1, "The death happens in the ally's slot")
+
+	# A Bone Ward in the way stays put, and the refused shift is reported.
+	run = DeckRun.new()
+	strong = UnitState.new(_test_unit(1, 30))
+	run.army.assign([strong])
+	encounter = EncounterDefinition.new()
+	encounter.enemies.assign([BONE_WARD, gatekeeper])
+	battle = _formation(run, encounter, [null, strong, null, null, null])
+	var ward := battle.enemies[1]
+	keeper = battle.enemies[2]
+	shifts = battle.begin_round()
+	_expect(
+		battle.enemies[1] == ward and battle.enemies[2] == keeper and shifts.is_empty(),
+		"Bone Ward stays in its slot when a boss tries to swap with it"
+	)
+	_expect(
+		(
+			battle.last_blocked_shifts.size() == 1
+			and battle.last_blocked_shifts[0]["unit"] == keeper
+			and battle.last_blocked_shifts[0]["blocker"] == ward
+		),
+		"The refused shift names the boss and the Bone Ward"
+	)
+
+	# Inner Gatekeeper swaps with the hound in front of the ally with the most attack;
+	# the hound grows from the swap and the rook re-counts the allies to its right.
+	run = DeckRun.new()
+	var mighty := UnitState.new(_test_unit(12, 5))
+	var sturdy := UnitState.new(_test_unit(1, 30))
+	run.army.assign([sturdy, mighty])
+	encounter = EncounterDefinition.new()
+	encounter.enemies.assign([rook, inner, hound])
+	battle = _formation(run, encounter, [null, sturdy, null, mighty, null])
+	var enemy_rook := battle.enemies[1]
+	var boss := battle.enemies[2]
+	var enemy_hound := battle.enemies[3]
+	shifts = battle.begin_round()
+	_expect(
+		battle.enemies[3] == boss and battle.enemies[2] == enemy_hound,
+		"Inner Gatekeeper swaps into the slot in front of the most attack"
+	)
+	var hound_move: BattleEvent = null
+	for event in shifts:
+		if event.unit == enemy_hound:
+			hound_move = event
+	_expect(hound_move != null and hound_move.swapped, "The displaced card moves as a swap")
+	for event in battle.plan_bonuses(shifts):
+		event.unit.set_battle_bonus(event.amount)
+	_expect(enemy_hound.battle_bonus == 1, "A swap by a boss triggers +1/+1 on swap")
+	var rook_column := battle.enemies.find(enemy_rook)
+	var right_of_rook := 0
+	for column in range(rook_column + 1, BattleState.COLUMN_COUNT):
+		right_of_rook += int(battle.enemies[column] != null)
+	_expect(enemy_rook.battle_bonus == right_of_rook, "Rook Captain counts allies after the swap")
+
+
+## A battle with the given ally formation; the encounter's enemies keep their
+## centred placement.
+func _formation(run: DeckRun, encounter: EncounterDefinition, formation: Array) -> BattleState:
+	var battle := BattleState.new(run, encounter)
+	battle.allies.assign(formation)
+	return battle
 
 
 func _test_unit(attack: int, hp: int) -> UnitDefinition:
@@ -793,13 +839,6 @@ func _test_unit(attack: int, hp: int) -> UnitDefinition:
 	definition.attack = attack
 	definition.hp = hp
 	return definition
-
-
-func _attack_by(events: Array[BattleEvent], definition: UnitDefinition) -> BattleEvent:
-	for event in events:
-		if event.kind == BattleEvent.Kind.ATTACK and event.unit.definition == definition:
-			return event
-	return null
 
 
 func _check_screen_shake() -> void:

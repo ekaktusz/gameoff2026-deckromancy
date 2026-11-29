@@ -21,6 +21,7 @@ const DEAL_OFFSET := 760.0
 const DAMAGE_COLOR := Color(1, 0.86, 0.74)
 const GAIN_COLOR := Color(0.55, 1, 0.45)
 const STAT_LOSS_COLOR := Color(1, 0.4, 0.35)
+const NOTICE_COLOR := Color(0.95, 0.92, 0.85)
 ## Every 10 damage in a single hit adds one tenth of shake, up to five tenths at 50.
 const SHAKE_DAMAGE_STEP := 10
 const SHAKE_MAX_TENTHS := 5
@@ -297,6 +298,7 @@ func _on_action_pressed() -> void:
 	var shifts := _battle.begin_round()
 	for card: Card2D in _cards.values():
 		card.display(card.unit, card.look)
+	_show_blocked_shifts()
 	await _play_shifts(shifts)
 	await _play(_battle.plan_shift_deaths(shifts))
 	await _play(_battle.plan_bonuses(shifts))
@@ -335,20 +337,42 @@ func _play(events: Array[BattleEvent]) -> void:
 
 
 ## All shifts of a round slide at once. Cards trading places arc past each other.
+func _show_blocked_shifts() -> void:
+	for blocked in _battle.last_blocked_shifts:
+		var card: Card2D = _cards.get(blocked["unit"])
+		if card == null:
+			continue
+		var blocker: UnitState = blocked["blocker"]
+		var above := card.global_position + Vector2(0, -150)
+		var message := "Can't shift the %s..." % blocker.title()
+		FloatingText.spawn(_fx, message, NOTICE_COLOR, above, Vector2.INF, _t(1.6))
+
+
+## A card that moves twice in a round (e.g. shifts, then gets swapped by a boss)
+## waits for its first move before the next batch starts.
 func _play_shifts(shifts: Array[BattleEvent]) -> void:
+	var batch: Array[BattleEvent] = []
+	for event in shifts:
+		if batch.any(func(queued: BattleEvent) -> bool: return queued.unit == event.unit):
+			await _play_shift_batch(batch)
+			batch = []
+		batch.append(event)
+	await _play_shift_batch(batch)
+
+
+func _play_shift_batch(shifts: Array[BattleEvent]) -> void:
 	if shifts.is_empty():
 		return
 	var tweens: Array[Tween] = []
 	for event in shifts:
 		var card: Card2D = _cards[event.unit]
 		var arc := 0.0
-		if absi(event.to_column - event.column) > 1:
-			arc = SWAP_ARC
-		elif event.swapped:
+		if event.swapped:
 			arc = SWAP_ARC if event.to_column > event.column else -SWAP_ARC
+		elif absi(event.to_column - event.column) > 1:
+			arc = SWAP_ARC
 		tweens.append(card.move_to(_slot_position(event.side, event.to_column), _t(0.3), arc))
-	if not tweens.is_empty():
-		SoundManager.play_sfx(SHIFT_SFX)
+	SoundManager.play_sfx(SHIFT_SFX)
 	await _wait_all(tweens)
 
 
