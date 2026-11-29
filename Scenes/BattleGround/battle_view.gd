@@ -244,6 +244,7 @@ func _on_graveyard_dropped(unit: UnitState, point: Vector2) -> void:
 
 	_busy = true
 	var card := _add_card(unit, ALLY, from)
+	card.hide_newest_mark(true)
 	card.scale = Vector2.ONE * _graveyard.card_scale
 	card.z_index = 10
 	_refresh()
@@ -252,6 +253,10 @@ func _on_graveyard_dropped(unit: UnitState, point: Vector2) -> void:
 	await _wait(card.move_to(_slot_position(ALLY, column), _t(0.4)))
 	await _wait(card.pop(_t(0.25)))
 	card.z_index = 0
+	# The spent RiP flies from the counter into the card's new MARK.
+	var rip_centre := _rip.global_position + _rip.size / 2
+	var rip_color := _rip.get_theme_color("font_color")
+	await _wait(card.receive_mark_sparks(self, rip_centre, rip_color, _t(0.6)))
 	_busy = false
 	_refresh()
 

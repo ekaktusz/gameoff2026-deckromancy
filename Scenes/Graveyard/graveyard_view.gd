@@ -138,6 +138,15 @@ func _cell(index: int) -> Vector2:
 	return Vector2(cell_size.x * (index % columns), cell_size.y * floori(float(index) / columns))
 
 
+## The spent RiP flies from the counter into the newest MARK of a raised starter.
+func play_raise_sparks(unit: UnitState) -> void:
+	var card: Card2D = _cards.get(unit)
+	if card == null:
+		return
+	var rip_centre := _rip.global_position + _rip.size / 2
+	card.receive_mark_sparks(self, rip_centre, _rip.get_theme_color("font_color"), 0.6)
+
+
 func army_slot_at(point: Vector2) -> int:
 	return _army_slots.column_at(point) if _army_slots.is_visible_in_tree() else -1
 

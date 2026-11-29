@@ -74,6 +74,7 @@ var base_scale: Vector2 = Vector2.ONE:
 		scale = value
 
 var _marks: int = 0
+var _newest_mark_hidden: bool = false
 var _portrait_gradient: GradientTexture1D
 var _hovered: bool = false
 var _hover_tween: Tween
@@ -212,8 +213,29 @@ func _texture_bounds(texture: Texture2D) -> Rect2:
 
 func _draw_marks() -> void:
 	for mark in mini(_marks, UnitState.POOP_MARKS):
-		var pip := Vector2(77, -92 + mark * 29)
-		_marks_layer.draw_circle(pip, 5.0, MARK_COLOR)
+		if _newest_mark_hidden and mark == _marks - 1:
+			continue
+		_marks_layer.draw_circle(_mark_pip(mark), 5.0, MARK_COLOR)
+
+
+func _mark_pip(mark: int) -> Vector2:
+	return Vector2(77, -92 + mark * 29)
+
+
+## Keeps the newest (lowest) MARK pip dark until revival sparks reach it.
+func hide_newest_mark(hidden: bool) -> void:
+	_newest_mark_hidden = hidden
+	_marks_layer.queue_redraw()
+
+
+## Revival: sparks gather from `from` (global) into the newest MARK pip, which
+## lights up when they arrive. Returns the tween so callers can await it.
+func receive_mark_sparks(parent: Node, from: Vector2, color: Color, duration: float) -> Tween:
+	hide_newest_mark(true)
+	var pip := _marks_layer.to_global(_mark_pip(clampi(_marks - 1, 0, UnitState.POOP_MARKS - 1)))
+	var tween := RipSparks.spawn(parent, from, pip, color, duration, Vector2(30, 80))
+	tween.chain().tween_callback(hide_newest_mark.bind(false))
+	return tween
 
 
 func _process(_delta: float) -> void:

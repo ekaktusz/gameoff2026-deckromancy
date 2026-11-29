@@ -61,7 +61,8 @@ func _on_starting_unit_dropped(unit: UnitState, point: Vector2, graveyard: Grave
 		graveyard.restore_drag_position(unit)
 		return
 	var occupant := _run.starting_slots.find_key(slot) as UnitState
-	if _run.starting_slots.has(unit):
+	var raising := not _run.starting_slots.has(unit)
+	if not raising:
 		if occupant != null:
 			_run.starting_slots[occupant] = _run.starting_slots[unit]
 	elif (
@@ -73,6 +74,8 @@ func _on_starting_unit_dropped(unit: UnitState, point: Vector2, graveyard: Grave
 		return
 	_run.starting_slots[unit] = slot
 	graveyard.display(_run, _starting_graveyard, true)
+	if raising:
+		graveyard.play_raise_sparks(unit)
 
 
 func _city_stage() -> int:

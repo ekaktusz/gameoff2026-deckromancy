@@ -20,7 +20,12 @@ var _sparks: Array[Dictionary] = []
 ## Spawns the sparks around `from` (global) flying into `to` (global). Returns the
 ## tween so callers can await the moment the last spark arrives.
 static func spawn(
-	parent: Node, from: Vector2, to: Vector2, color: Color, duration: float = 0.7
+	parent: Node,
+	from: Vector2,
+	to: Vector2,
+	color: Color,
+	duration: float = 0.7,
+	spread: Vector2 = SPREAD,
 ) -> Tween:
 	var burst := RipSparks.new()
 	burst._color = color
@@ -31,7 +36,7 @@ static func spawn(
 	var tween := burst.create_tween().set_parallel()
 	for index in COUNT:
 		var angle := TAU * index / COUNT + randf_range(-0.3, 0.3)
-		var start := from + Vector2.from_angle(angle) * randf_range(SPREAD.x, SPREAD.y)
+		var start := from + Vector2.from_angle(angle) * randf_range(spread.x, spread.y)
 		var bend := (to - start).orthogonal().normalized() * randf_range(-CURVE, CURVE)
 		burst._sparks.append({"start": start, "control": start.lerp(to, 0.5) + bend, "end": to})
 		burst._sparks[index]["t"] = 0.0
