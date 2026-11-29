@@ -15,6 +15,7 @@ enum Ability {
 	ANCHORED,
 	SHIFT_TO_STRONGEST,
 	SHIFT_TO_MIGHTIEST,
+	SOAK_DAMAGE,
 }
 
 const FACTION_NAMES := {
@@ -34,6 +35,7 @@ const ABILITY_DESCRIPTIONS := {
 	Ability.ANCHORED: "Stays in its slot until it dies",
 	Ability.SHIFT_TO_STRONGEST: "Shifts in front of the foe with the most HP",
 	Ability.SHIFT_TO_MIGHTIEST: "Shifts in front of the foe with most attack",
+	Ability.SOAK_DAMAGE: "When alive, soaks up all incoming damage",
 }
 
 @export var title: String

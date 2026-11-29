@@ -27,6 +27,7 @@ func _check_gameplay() -> void:
 	_check_portraits()
 	_check_abilities()
 	_check_target_shifts()
+	_check_soak_damage()
 	_check_screen_shake()
 	_check_deaths()
 	_check_graveyard_persistence()
@@ -824,6 +825,73 @@ func _check_target_shifts() -> void:
 	for column in range(rook_column + 1, BattleState.COLUMN_COUNT):
 		right_of_rook += int(battle.enemies[column] != null)
 	_expect(enemy_rook.battle_bonus == right_of_rook, "Rook Captain counts allies after the swap")
+
+
+func _check_soak_damage() -> void:
+	var lord := load("res://Gameplay/Units/citadel_lord.tres") as UnitDefinition
+	_expect(lord.ability == UnitDefinition.Ability.SOAK_DAMAGE, "Citadel Lord soaks damage")
+	var front := _test_unit(3, 50)
+
+	# Every ally hits the Lord while it lives; the guard beside it still retaliates.
+	var run := DeckRun.new()
+	var facing := UnitState.new(_test_unit(5, 20))
+	var open := UnitState.new(_test_unit(5, 20))
+	run.army.assign([facing, open])
+	var encounter := EncounterDefinition.new()
+	encounter.enemies.assign([front, lord])
+	var battle := _formation(run, encounter, [null, facing, null, null, open])
+	var guard := battle.enemies[1]
+	var citadel := battle.enemies[2]
+	var events := battle.plan_attacks()
+	var hits := _attacks_from(events, BattleEvent.Side.ALLY)
+	_expect(
+		hits.size() == 2 and hits.all(func(hit: BattleEvent) -> bool: return hit.target == citadel),
+		"All ally attacks land on the Citadel Lord"
+	)
+	_expect(
+		hits.all(func(hit: BattleEvent) -> bool: return hit.to_column == 2),
+		"Attackers lunge at the Citadel Lord's slot"
+	)
+	var retaliation := _attacks_from(events, BattleEvent.Side.ENEMY).filter(
+		func(hit: BattleEvent) -> bool: return hit.unit == guard
+	)
+	_expect(
+		retaliation.size() == 1 and retaliation[0].target == facing,
+		"The guard beside the Lord still retaliates"
+	)
+
+	# Once the soaker falls mid-round, later attacks hit their own lanes again.
+	var soaker := _test_unit(1, 6)
+	soaker.ability = UnitDefinition.Ability.SOAK_DAMAGE
+	run = DeckRun.new()
+	var first := UnitState.new(_test_unit(5, 20))
+	var second := UnitState.new(_test_unit(5, 20))
+	var third := UnitState.new(_test_unit(5, 20))
+	run.army.assign([first, second, third])
+	encounter = EncounterDefinition.new()
+	encounter.enemies.assign([front, soaker, front])
+	battle = _formation(run, encounter, [first, second, null, third, null])
+	var shield := battle.enemies[2]
+	var back := battle.enemies[3]
+	events = battle.plan_attacks()
+	var deaths := events.filter(
+		func(event: BattleEvent) -> bool:
+			return event.kind == BattleEvent.Kind.DEATH and event.unit == shield
+	)
+	_expect(deaths.size() == 1, "Two hits add up to one soaker death")
+	var last_hit: BattleEvent = _attacks_from(events, BattleEvent.Side.ALLY).back()
+	_expect(
+		last_hit.unit == third and last_hit.target == back,
+		"After the soaker dies, attacks hit their own lane again"
+	)
+
+
+func _attacks_from(events: Array[BattleEvent], side: int) -> Array[BattleEvent]:
+	var attacks: Array[BattleEvent] = []
+	for event in events:
+		if event.kind == BattleEvent.Kind.ATTACK and event.side == side:
+			attacks.append(event)
+	return attacks
 
 
 ## A battle with the given ally formation; the encounter's enemies keep their
