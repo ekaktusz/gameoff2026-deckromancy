@@ -2,6 +2,8 @@ class_name BattleState
 extends RefCounted
 
 const COLUMN_COUNT := DeckRun.MAX_UNITS
+## HP a TEAM_HP unit gives every other unit on its side for the battle.
+const TEAM_HP_BONUS := 3
 
 var run: DeckRun
 var encounter: EncounterDefinition
@@ -42,6 +44,19 @@ func _init(
 			enemies[first_column + index] = UnitState.new(
 				lineup[index], encounter.portrait_gradient
 			)
+	_apply_team_hp(enemies)
+
+
+## Each TEAM_HP enemy raises the HP of the other enemies for this battle. Enemy
+## units only live for one battle; the player's army keeps its HP between
+## battles, so it is left out to avoid stacking.
+func _apply_team_hp(row: Array[UnitState]) -> void:
+	for giver in row:
+		if giver == null or giver.definition.ability != UnitDefinition.Ability.TEAM_HP:
+			continue
+		for unit in row:
+			if unit != null and unit != giver:
+				unit.hp += TEAM_HP_BONUS
 
 
 func enemies_defeated() -> bool:

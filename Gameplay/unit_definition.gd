@@ -16,6 +16,7 @@ enum Ability {
 	SHIFT_TO_STRONGEST,
 	SHIFT_TO_MIGHTIEST,
 	SOAK_DAMAGE,
+	TEAM_HP,
 }
 
 const FACTION_NAMES := {
@@ -36,6 +37,7 @@ const ABILITY_DESCRIPTIONS := {
 	Ability.SHIFT_TO_STRONGEST: "Shifts in front of the foe with the most HP",
 	Ability.SHIFT_TO_MIGHTIEST: "Shifts in front of the foe with most attack",
 	Ability.SOAK_DAMAGE: "When alive, soaks up all incoming damage",
+	Ability.TEAM_HP: "Gives its allies +3 HP",
 }
 
 @export var title: String

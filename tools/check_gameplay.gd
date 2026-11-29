@@ -28,6 +28,7 @@ func _check_gameplay() -> void:
 	_check_abilities()
 	_check_target_shifts()
 	_check_soak_damage()
+	_check_team_hp()
 	_check_screen_shake()
 	_check_deaths()
 	_check_graveyard_persistence()
@@ -884,6 +885,25 @@ func _check_soak_damage() -> void:
 		last_hit.unit == third and last_hit.target == back,
 		"After the soaker dies, attacks hit their own lane again"
 	)
+
+
+func _check_team_hp() -> void:
+	var darius := load("res://Gameplay/Units/darius.tres") as UnitDefinition
+	_expect(darius.ability == UnitDefinition.Ability.TEAM_HP, "Darius strengthens his team")
+	var run := DeckRun.new()
+	run.army.append(UnitState.new(_test_unit(1, 10)))
+	var encounter := EncounterDefinition.new()
+	encounter.enemies.assign([BONE_WARD, darius, GRAVE_HOUND])
+	var battle := BattleState.new(run, encounter)
+	var ward := battle.enemies[1]
+	var boss := battle.enemies[2]
+	var hound := battle.enemies[3]
+	_expect(
+		ward.combat_hp() == BONE_WARD.hp + 3 and hound.combat_hp() == GRAVE_HOUND.hp + 3,
+		"Darius gives his teammates +3 HP"
+	)
+	_expect(boss.combat_hp() == darius.hp, "Darius does not buff himself")
+	_expect(run.army[0].combat_hp() == 10, "Darius does not buff the player's army")
 
 
 func _attacks_from(events: Array[BattleEvent], side: int) -> Array[BattleEvent]:
