@@ -244,7 +244,6 @@ func _on_graveyard_dropped(unit: UnitState, point: Vector2) -> void:
 
 	_busy = true
 	var card := _add_card(unit, ALLY, from)
-	card.hide_newest_mark(true)
 	card.scale = Vector2.ONE * _graveyard.card_scale
 	card.z_index = 10
 	_refresh()
