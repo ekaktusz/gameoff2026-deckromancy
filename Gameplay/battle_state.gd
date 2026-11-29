@@ -2,7 +2,7 @@ class_name BattleState
 extends RefCounted
 
 const COLUMN_COUNT := DeckRun.MAX_UNITS
-## HP a TEAM_HP unit gives every other unit on its side for the battle.
+## HP a TEAM_HP unit gives every other unit on its side each round.
 const TEAM_HP_BONUS := 3
 
 var run: DeckRun
@@ -42,19 +42,6 @@ func _init(
 			enemies[first_column + index] = UnitState.new(
 				lineup[index], encounter.portrait_gradient
 			)
-	_apply_team_hp(enemies)
-
-
-## Each TEAM_HP enemy raises the HP of the other enemies for this battle. Enemy
-## units only live for one battle; the player's army keeps its HP between
-## battles, so it is left out to avoid stacking.
-func _apply_team_hp(row: Array[UnitState]) -> void:
-	for giver in row:
-		if giver == null or giver.definition.ability != UnitDefinition.Ability.TEAM_HP:
-			continue
-		for unit in row:
-			if unit != null and unit != giver:
-				unit.hp += TEAM_HP_BONUS
 
 
 func enemies_defeated() -> bool:
@@ -130,6 +117,35 @@ func plan_bonuses(shifts: Array[BattleEvent]) -> Array[BattleEvent]:
 			if bonus != unit.battle_bonus:
 				events.append(BattleEvent.new(BattleEvent.Kind.BONUS, side, unit, column, bonus))
 	return events
+
+
+## Each living TEAM_HP unit gives every other unit on its side TEAM_HP_BONUS HP
+## for good, once per round. Apply each event with apply_heal().
+func plan_team_hp() -> Array[BattleEvent]:
+	var events: Array[BattleEvent] = []
+	for side: int in [BattleEvent.Side.ALLY, BattleEvent.Side.ENEMY]:
+		var row := allies if side == BattleEvent.Side.ALLY else enemies
+		for giver in row:
+			if (
+				giver == null
+				or giver.is_poop_warrior()
+				or (
+					giver.definition.battle_ability(side == BattleEvent.Side.ENEMY)
+					!= UnitDefinition.Ability.TEAM_HP
+				)
+			):
+				continue
+			for column in COLUMN_COUNT:
+				var unit := row[column]
+				if unit != null and unit != giver:
+					events.append(
+						BattleEvent.new(BattleEvent.Kind.HEAL, side, unit, column, TEAM_HP_BONUS)
+					)
+	return events
+
+
+func apply_heal(event: BattleEvent) -> void:
+	event.unit.hp += event.amount
 
 
 func _round_bonus(

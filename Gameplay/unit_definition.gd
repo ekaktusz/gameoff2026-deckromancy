@@ -38,7 +38,7 @@ const ABILITY_DESCRIPTIONS := {
 	Ability.SHIFT_TO_STRONGEST: "Shifts in front of the foe with the most HP",
 	Ability.SHIFT_TO_MIGHTIEST: "Shifts in front of the foe with most attack",
 	Ability.SOAK_DAMAGE: "When alive, soaks up all incoming damage",
-	Ability.TEAM_HP: "Gives its allies +3 HP",
+	Ability.TEAM_HP: "Gives its allies +3 HP each round",
 	Ability.EXTRA_STRIKES: "Strikes once more for each MARK on it",
 }
 

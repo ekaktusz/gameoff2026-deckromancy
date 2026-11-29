@@ -2,7 +2,7 @@ class_name BattleEvent
 extends RefCounted
 ## An action in the round, in the order the battle screen plays it.
 
-enum Kind { SHIFT, ATTACK, DEATH, BONUS }
+enum Kind { SHIFT, ATTACK, DEATH, BONUS, HEAL }
 enum Side { ALLY, ENEMY }
 
 ## A Kind value. Stored as int: Godot does not match the enum's inner name `Side`
@@ -22,7 +22,7 @@ var to_column: int
 var swapped: bool = false
 ## DEATH only: the unit was sacrificed.
 var sacrificed: bool = false
-## ATTACK: damage. BONUS: the new temporary stat bonus.
+## ATTACK: damage. BONUS: the new temporary stat bonus. HEAL: HP added for good.
 var amount: int
 
 

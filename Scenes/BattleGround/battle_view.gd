@@ -300,6 +300,7 @@ func _on_action_pressed() -> void:
 	await _play_shifts(shifts)
 	await _play(_battle.plan_shift_deaths(shifts))
 	await _play(_battle.plan_bonuses(shifts))
+	await _play(_battle.plan_team_hp())
 	await _play(_battle.plan_attacks())
 	_sync()
 	_busy = false
@@ -316,7 +317,17 @@ func _play(events: Array[BattleEvent]) -> void:
 				await _play_death(event)
 			BattleEvent.Kind.BONUS:
 				bonus_tweens.append(_play_bonus(event))
+			BattleEvent.Kind.HEAL:
+				bonus_tweens.append(_play_heal(event))
 	await _wait_all(bonus_tweens)
+
+
+func _play_heal(event: BattleEvent) -> Tween:
+	_battle.apply_heal(event)
+	var card: Card2D = _cards[event.unit]
+	card.display(event.unit, _look(event.side))
+	var above := card.global_position + Vector2(0, -70)
+	return FloatingText.spawn(_fx, "+%d HP" % event.amount, GAIN_COLOR, above, Vector2.INF, _t(1.6))
 
 
 ## All shifts of a round slide at once. Cards trading places arc past each other.

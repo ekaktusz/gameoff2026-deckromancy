@@ -178,12 +178,21 @@ func _check_team_hp() -> void:
 	var ward := battle.enemies[1]
 	var boss := battle.enemies[2]
 	var hound := battle.enemies[3]
-	_expect.call(
-		ward.combat_hp() == BONE_WARD.hp + 3 and hound.combat_hp() == GRAVE_HOUND.hp + 3,
-		"Darius gives his teammates +3 HP"
-	)
-	_expect.call(boss.combat_hp() == darius.hp, "Darius does not buff himself")
-	_expect.call(run.army[0].combat_hp() == 10, "Darius does not buff the player's army")
+	_expect.call(ward.combat_hp() == BONE_WARD.hp, "No HP gift before the first round")
+	for round_index in [1, 2]:
+		for event in battle.plan_team_hp():
+			battle.apply_heal(event)
+		_expect.call(
+			(
+				ward.combat_hp() == BONE_WARD.hp + 3 * round_index
+				and hound.combat_hp() == GRAVE_HOUND.hp + 3 * round_index
+			),
+			"Darius gives his teammates +3 HP every round (round %d)" % round_index
+		)
+	_expect.call(boss.combat_hp() == darius.hp, "Darius does not heal himself")
+	_expect.call(run.army[0].combat_hp() == 10, "Darius does not heal the other side")
+	battle.enemies[2] = null
+	_expect.call(battle.plan_team_hp().is_empty(), "A dead Darius gives no more HP")
 
 
 func _check_extra_strikes() -> void:
