@@ -34,6 +34,11 @@ const SLOTTED_SCALE := 1.14
 const SLOTTED_HOVER_SCALE := 1.16
 const DRAG_Z := 32
 const MARK_COLOR := Color(0.65, 1.0, 0.36)
+## Attack wind-up: the card pulls back by this share of the lunge, growing by
+## LUNGE_GROWTH, and holds there for LUNGE_HOLD_FRAMES (at 60 fps) before striking.
+const LUNGE_PULLBACK := 0.15
+const LUNGE_GROWTH := 1.05
+const LUNGE_HOLD_FRAMES := 12
 
 static var _opaque_bounds: Dictionary[Texture2D, Rect2] = {}
 
@@ -337,14 +342,27 @@ func move_to(target: Vector2, duration: float, arc: float = 0.0) -> Tween:
 func lunge(point: Vector2, duration: float, on_impact: Callable) -> Tween:
 	var home := global_position
 	var impact := Vector2(move_toward(point.x, home.x, SIZE.x * 0.45), lerpf(home.y, point.y, 0.38))
+	var pullback := home - (impact - home) * LUNGE_PULLBACK
 	z_index = 10
 	var tween := create_tween()
+	# Wind up: pull back while growing a little.
 	(
 		tween
-		. tween_property(self, "global_position", impact, duration * 0.45)
-		. set_trans(Tween.TRANS_BACK)
+		. tween_property(self, "global_position", pullback, duration * 0.2)
+		. set_trans(Tween.TRANS_QUAD)
+		. set_ease(Tween.EASE_OUT)
+	)
+	tween.parallel().tween_property(self, "scale", base_scale * LUNGE_GROWTH, duration * 0.2)
+	# Hold at the rearmost point at full size.
+	tween.tween_interval(LUNGE_HOLD_FRAMES / 60.0)
+	# Strike: rush forward while shrinking back to the resting size.
+	(
+		tween
+		. tween_property(self, "global_position", impact, duration * 0.25)
+		. set_trans(Tween.TRANS_QUAD)
 		. set_ease(Tween.EASE_IN)
 	)
+	tween.parallel().tween_property(self, "scale", base_scale, duration * 0.25)
 	tween.tween_callback(on_impact)
 	(
 		tween
