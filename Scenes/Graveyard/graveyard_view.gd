@@ -34,6 +34,7 @@ var _cards: Dictionary = {}
 
 func _ready() -> void:
 	_background.visible = show_background
+	_army_slots.card_scale = card_scale
 	if show_background:
 		var title: Label = $Title
 		title.position = Vector2(1312, 838)

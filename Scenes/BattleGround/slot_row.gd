@@ -7,6 +7,12 @@ extends Node2D
 const FRAME_COLOR := Color(1, 1, 1, 0.18)
 const HIGHLIGHT_COLOR := Color(0.62, 0.82, 1, 0.75)
 
+## Scale of the cards placed in this row; slots match the card size.
+@export var card_scale: float = 1.0:
+	set(value):
+		card_scale = value
+		queue_redraw()
+
 var highlighted: Array[int] = []:
 	set(value):
 		highlighted = value
@@ -28,14 +34,18 @@ func slot_position(column: int) -> Vector2:
 ## The column whose slot contains a global point, or -1.
 func column_at(global_point: Vector2) -> int:
 	for column in get_child_count():
-		var rect := Rect2(slot_position(column) - Card2D.SIZE / 2, Card2D.SIZE)
+		var rect := Rect2(slot_position(column) - _slot_size() / 2, _slot_size())
 		if rect.has_point(global_point):
 			return column
 	return -1
+
+
+func _slot_size() -> Vector2:
+	return Card2D.SIZE * card_scale
 
 
 func _draw() -> void:
 	for column in get_child_count():
 		var centre := to_local(slot_position(column))
 		_style.border_color = HIGHLIGHT_COLOR if highlighted.has(column) else FRAME_COLOR
-		draw_style_box(_style, Rect2(centre - Card2D.SIZE / 2, Card2D.SIZE))
+		draw_style_box(_style, Rect2(centre - _slot_size() / 2, _slot_size()))
