@@ -24,6 +24,7 @@ func _check_gameplay() -> void:
 	menu.free()
 	_check_portraits()
 	_check_abilities()
+	_check_strike_strongest()
 	_check_screen_shake()
 	_check_deaths()
 	_check_graveyard_persistence()
@@ -736,6 +737,69 @@ func _check_graveyard_persistence() -> void:
 	_expect(run.graveyard.size() == 9, "The graveyard holds at most 9 units")
 	_expect(not run.graveyard.has(enemy), "The oldest unit drops out of a full graveyard")
 	_expect(run.graveyard.back() == newest, "The newest unit stays in the graveyard")
+
+
+func _check_strike_strongest() -> void:
+	var gatekeeper := load("res://Gameplay/Units/gatekeeper.tres") as UnitDefinition
+	_expect(
+		gatekeeper.ability == UnitDefinition.Ability.STRIKE_STRONGEST,
+		"Gatekeeper strikes the strongest foe"
+	)
+	var encounter := EncounterDefinition.new()
+	encounter.enemies.append(gatekeeper)
+
+	# Cross-lane duel: the weak ally duels it, but it strikes the strongest ally.
+	var run := DeckRun.new()
+	var weak := UnitState.new(_test_unit(3, 5))
+	var strong := UnitState.new(_test_unit(3, 30))
+	run.army.assign([weak, strong])
+	var battle := BattleState.new(run, encounter)
+	battle.allies.fill(null)
+	battle.allies[0] = weak
+	battle.allies[4] = strong
+	var strike := _attack_by(battle.plan_attacks(), gatekeeper)
+	_expect(strike != null and strike.target == strong, "Gatekeeper ignores its duel partner")
+	_expect(strike != null and strike.to_column == 4, "Gatekeeper lunges at the strong ally")
+
+	# Hits add up: 3 from the front plus 14 from the Gatekeeper kill a 16 HP ally once.
+	var front := UnitDefinition.new()
+	front.attack = 3
+	front.hp = 50
+	encounter.enemies.assign([front, gatekeeper])
+	run = DeckRun.new()
+	var tank := UnitState.new(_test_unit(1, 16))
+	var other := UnitState.new(_test_unit(1, 10))
+	run.army.assign([tank, other])
+	battle = BattleState.new(run, encounter)
+	battle.allies.fill(null)
+	battle.enemies.fill(null)
+	battle.allies[1] = tank
+	battle.allies[4] = other
+	battle.enemies[1] = UnitState.new(front)
+	battle.enemies[3] = UnitState.new(gatekeeper)
+	var events := battle.plan_attacks()
+	strike = _attack_by(events, gatekeeper)
+	_expect(strike != null and strike.target == tank, "Gatekeeper picks the most HP left")
+	var deaths := events.filter(
+		func(event: BattleEvent) -> bool:
+			return event.kind == BattleEvent.Kind.DEATH and event.unit == tank
+	)
+	_expect(deaths.size() == 1, "Damage from two attackers adds up to one death")
+	_expect(deaths.size() == 1 and deaths[0].column == 1, "The death happens in the ally's slot")
+
+
+func _test_unit(attack: int, hp: int) -> UnitDefinition:
+	var definition := UnitDefinition.new()
+	definition.attack = attack
+	definition.hp = hp
+	return definition
+
+
+func _attack_by(events: Array[BattleEvent], definition: UnitDefinition) -> BattleEvent:
+	for event in events:
+		if event.kind == BattleEvent.Kind.ATTACK and event.unit.definition == definition:
+			return event
+	return null
 
 
 func _check_screen_shake() -> void:
