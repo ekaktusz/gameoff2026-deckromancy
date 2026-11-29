@@ -7,6 +7,8 @@ theme_override_constants/separation = 20
 script = ExtResource("1")
 
 [node name="Title" type="Label" parent="."]
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 8
 theme_override_font_sizes/font_size = 52
 text = "The city"
 
@@ -16,6 +18,8 @@ layout_mode = 2
 mouse_filter = 2
 
 [node name="Army" type="Label" parent="."]
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 6
 
 [node name="ArmyCards" type="HBoxContainer" parent="."]
 mouse_filter = 2
