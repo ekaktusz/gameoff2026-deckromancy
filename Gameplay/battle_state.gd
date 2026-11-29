@@ -244,8 +244,22 @@ func _plan_strike(
 	var event := _attack_event(side, attacker, target, column)
 	event.to_column = target_column if target_column != -1 else column
 	events.append(event)
-	if target != null:
-		damage[target] = damage.get(target, 0) + event.amount
+	if target == null:
+		return event
+	damage[target] = damage.get(target, 0) + event.amount
+	if (
+		attacker.is_poop_warrior()
+		or attacker.definition.battle_ability(not is_ally) != UnitDefinition.Ability.EXTRA_STRIKES
+	):
+		return event
+	# One more hit on the same target per MARK, until the target is sure to fall.
+	for extra in attacker.marks:
+		if damage[target] >= target.combat_hp():
+			break
+		var again := _attack_event(side, attacker, target, column)
+		again.to_column = event.to_column
+		events.append(again)
+		damage[target] += again.amount
 	return event
 
 

@@ -4,6 +4,7 @@ extends SceneTree
 const DEFAULT_GRADIENT := preload("res://assets/units/unit_gradient.tres")
 const BATTLE_TEXTURE := preload("res://assets/backgrounds/battle_bg.png")
 const BONE_WARD := preload("res://Gameplay/Units/bone_ward.tres")
+const DOOMED_JACKDAW := preload("res://Gameplay/Units/doomed_jackdaw.tres")
 const GRAVE_HOUND := preload("res://Gameplay/Units/grave_hound.tres")
 const ROOK_CAPTAIN := preload("res://Gameplay/Units/rook_captain.tres")
 const BUTTON_TEXTURE := preload("res://assets/ui/button.png")
@@ -26,9 +27,7 @@ func _check_gameplay() -> void:
 	menu.free()
 	_check_portraits()
 	_check_abilities()
-	_check_target_shifts()
-	_check_soak_damage()
-	_check_team_hp()
+	load("res://tools/ability_checks.gd").new(_expect).run()
 	_check_screen_shake()
 	_check_deaths()
 	_check_graveyard_persistence()
@@ -741,192 +740,6 @@ func _check_graveyard_persistence() -> void:
 	_expect(run.graveyard.back() == newest, "The newest unit stays in the graveyard")
 
 
-func _check_target_shifts() -> void:
-	var gatekeeper := load("res://Gameplay/Units/gatekeeper.tres") as UnitDefinition
-	var inner := load("res://Gameplay/Units/inner_gatekeeper.tres") as UnitDefinition
-	var hound := GRAVE_HOUND as UnitDefinition
-	var rook := ROOK_CAPTAIN as UnitDefinition
-	_expect(
-		gatekeeper.ability == UnitDefinition.Ability.SHIFT_TO_STRONGEST,
-		"Gatekeeper shifts to the strongest foe"
-	)
-	_expect(
-		inner.ability == UnitDefinition.Ability.SHIFT_TO_MIGHTIEST,
-		"Inner Gatekeeper shifts to the mightiest foe"
-	)
-
-	# Gatekeeper steps into the empty slot in front of the ally with the most HP.
-	var run := DeckRun.new()
-	var weak := UnitState.new(_test_unit(9, 5))
-	var strong := UnitState.new(_test_unit(1, 30))
-	run.army.assign([weak, strong])
-	var encounter := EncounterDefinition.new()
-	encounter.enemies.append(gatekeeper)
-	var battle := _formation(run, encounter, [weak, null, null, null, strong])
-	var keeper := battle.enemies[2]
-	var shifts := battle.begin_round()
-	_expect(battle.enemies[4] == keeper, "Gatekeeper shifts in front of the most HP")
-	_expect(
-		shifts.size() == 1 and shifts[0].unit == keeper and not shifts[0].swapped,
-		"An empty target slot needs no swap"
-	)
-
-	# A Bone Ward in the way stays put, and the refused shift is reported.
-	run = DeckRun.new()
-	strong = UnitState.new(_test_unit(1, 30))
-	run.army.assign([strong])
-	encounter = EncounterDefinition.new()
-	encounter.enemies.assign([BONE_WARD, gatekeeper])
-	battle = _formation(run, encounter, [null, strong, null, null, null])
-	var ward := battle.enemies[1]
-	keeper = battle.enemies[2]
-	shifts = battle.begin_round()
-	_expect(
-		battle.enemies[1] == ward and battle.enemies[2] == keeper and shifts.is_empty(),
-		"Bone Ward stays in its slot when a boss tries to swap with it"
-	)
-	_expect(
-		(
-			battle.last_blocked_shifts.size() == 1
-			and battle.last_blocked_shifts[0]["unit"] == keeper
-			and battle.last_blocked_shifts[0]["blocker"] == ward
-		),
-		"The refused shift names the boss and the Bone Ward"
-	)
-
-	# Inner Gatekeeper swaps with the hound in front of the ally with the most attack;
-	# the hound grows from the swap and the rook re-counts the allies to its right.
-	run = DeckRun.new()
-	var mighty := UnitState.new(_test_unit(12, 5))
-	var sturdy := UnitState.new(_test_unit(1, 30))
-	run.army.assign([sturdy, mighty])
-	encounter = EncounterDefinition.new()
-	encounter.enemies.assign([rook, inner, hound])
-	battle = _formation(run, encounter, [null, sturdy, null, mighty, null])
-	var enemy_rook := battle.enemies[1]
-	var boss := battle.enemies[2]
-	var enemy_hound := battle.enemies[3]
-	shifts = battle.begin_round()
-	_expect(
-		battle.enemies[3] == boss and battle.enemies[2] == enemy_hound,
-		"Inner Gatekeeper swaps into the slot in front of the most attack"
-	)
-	var hound_move: BattleEvent = null
-	for event in shifts:
-		if event.unit == enemy_hound:
-			hound_move = event
-	_expect(hound_move != null and hound_move.swapped, "The displaced card moves as a swap")
-	for event in battle.plan_bonuses(shifts):
-		event.unit.set_battle_bonus(event.amount)
-	_expect(enemy_hound.battle_bonus == 1, "A swap by a boss triggers +1/+1 on swap")
-	var rook_column := battle.enemies.find(enemy_rook)
-	var right_of_rook := 0
-	for column in range(rook_column + 1, BattleState.COLUMN_COUNT):
-		right_of_rook += int(battle.enemies[column] != null)
-	_expect(enemy_rook.battle_bonus == right_of_rook, "Rook Captain counts allies after the swap")
-
-
-func _check_soak_damage() -> void:
-	var lord := load("res://Gameplay/Units/citadel_lord.tres") as UnitDefinition
-	_expect(lord.ability == UnitDefinition.Ability.SOAK_DAMAGE, "Citadel Lord soaks damage")
-	var front := _test_unit(3, 50)
-
-	# Every ally hits the Lord while it lives; the guard beside it still retaliates.
-	var run := DeckRun.new()
-	var facing := UnitState.new(_test_unit(5, 20))
-	var open := UnitState.new(_test_unit(5, 20))
-	run.army.assign([facing, open])
-	var encounter := EncounterDefinition.new()
-	encounter.enemies.assign([front, lord])
-	var battle := _formation(run, encounter, [null, facing, null, null, open])
-	var guard := battle.enemies[1]
-	var citadel := battle.enemies[2]
-	var events := battle.plan_attacks()
-	var hits := _attacks_from(events, BattleEvent.Side.ALLY)
-	_expect(
-		hits.size() == 2 and hits.all(func(hit: BattleEvent) -> bool: return hit.target == citadel),
-		"All ally attacks land on the Citadel Lord"
-	)
-	_expect(
-		hits.all(func(hit: BattleEvent) -> bool: return hit.to_column == 2),
-		"Attackers lunge at the Citadel Lord's slot"
-	)
-	var retaliation := _attacks_from(events, BattleEvent.Side.ENEMY).filter(
-		func(hit: BattleEvent) -> bool: return hit.unit == guard
-	)
-	_expect(
-		retaliation.size() == 1 and retaliation[0].target == facing,
-		"The guard beside the Lord still retaliates"
-	)
-
-	# Once the soaker falls mid-round, later attacks hit their own lanes again.
-	var soaker := _test_unit(1, 6)
-	soaker.ability = UnitDefinition.Ability.SOAK_DAMAGE
-	run = DeckRun.new()
-	var first := UnitState.new(_test_unit(5, 20))
-	var second := UnitState.new(_test_unit(5, 20))
-	var third := UnitState.new(_test_unit(5, 20))
-	run.army.assign([first, second, third])
-	encounter = EncounterDefinition.new()
-	encounter.enemies.assign([front, soaker, front])
-	battle = _formation(run, encounter, [first, second, null, third, null])
-	var shield := battle.enemies[2]
-	var back := battle.enemies[3]
-	events = battle.plan_attacks()
-	var deaths := events.filter(
-		func(event: BattleEvent) -> bool:
-			return event.kind == BattleEvent.Kind.DEATH and event.unit == shield
-	)
-	_expect(deaths.size() == 1, "Two hits add up to one soaker death")
-	var last_hit: BattleEvent = _attacks_from(events, BattleEvent.Side.ALLY).back()
-	_expect(
-		last_hit.unit == third and last_hit.target == back,
-		"After the soaker dies, attacks hit their own lane again"
-	)
-
-
-func _check_team_hp() -> void:
-	var darius := load("res://Gameplay/Units/darius.tres") as UnitDefinition
-	_expect(darius.ability == UnitDefinition.Ability.TEAM_HP, "Darius strengthens his team")
-	var run := DeckRun.new()
-	run.army.append(UnitState.new(_test_unit(1, 10)))
-	var encounter := EncounterDefinition.new()
-	encounter.enemies.assign([BONE_WARD, darius, GRAVE_HOUND])
-	var battle := BattleState.new(run, encounter)
-	var ward := battle.enemies[1]
-	var boss := battle.enemies[2]
-	var hound := battle.enemies[3]
-	_expect(
-		ward.combat_hp() == BONE_WARD.hp + 3 and hound.combat_hp() == GRAVE_HOUND.hp + 3,
-		"Darius gives his teammates +3 HP"
-	)
-	_expect(boss.combat_hp() == darius.hp, "Darius does not buff himself")
-	_expect(run.army[0].combat_hp() == 10, "Darius does not buff the player's army")
-
-
-func _attacks_from(events: Array[BattleEvent], side: int) -> Array[BattleEvent]:
-	var attacks: Array[BattleEvent] = []
-	for event in events:
-		if event.kind == BattleEvent.Kind.ATTACK and event.side == side:
-			attacks.append(event)
-	return attacks
-
-
-## A battle with the given ally formation; the encounter's enemies keep their
-## centred placement.
-func _formation(run: DeckRun, encounter: EncounterDefinition, formation: Array) -> BattleState:
-	var battle := BattleState.new(run, encounter)
-	battle.allies.assign(formation)
-	return battle
-
-
-func _test_unit(attack: int, hp: int) -> UnitDefinition:
-	var definition := UnitDefinition.new()
-	definition.attack = attack
-	definition.hp = hp
-	return definition
-
-
 func _check_screen_shake() -> void:
 	var battle_view: GDScript = load("res://Scenes/BattleGround/battle_view.gd")
 	var expected := {0: 0, 9: 0, 10: 1, 19: 1, 20: 2, 39: 3, 40: 4, 50: 5, 99: 5}
@@ -940,7 +753,9 @@ func _check_screen_shake() -> void:
 func _check_deaths() -> void:
 	var stationary := BONE_WARD
 	var ram := load("res://Gameplay/Units/gutter_ram.tres") as UnitDefinition
-	var doomed := load("res://Gameplay/Units/doomed_jackdaw.tres") as UnitDefinition
+	# The Jackdaw no longer has DIE_IF_BLOCKED; a copy with it keeps the rule covered.
+	var doomed := (DOOMED_JACKDAW as UnitDefinition).duplicate()
+	doomed.ability = UnitDefinition.Ability.DIE_IF_BLOCKED
 	var encounter := EncounterDefinition.new()
 	for holder in [stationary, ram]:
 		encounter.enemies.assign([holder, doomed])
