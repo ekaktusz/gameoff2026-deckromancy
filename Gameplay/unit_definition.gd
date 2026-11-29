@@ -12,7 +12,8 @@ enum Ability {
 	SWAP_GROWTH,
 	HOLD_GROWTH,
 	SHIFT_LEFT,
-	ANCHORED
+	ANCHORED,
+	STRIKE_STRONGEST,
 }
 
 const FACTION_NAMES := {
@@ -30,6 +31,7 @@ const ABILITY_DESCRIPTIONS := {
 	Ability.HOLD_GROWTH: "+1/+1 each round it stays put",
 	Ability.SHIFT_LEFT: "Shifts left at the start of each round",
 	Ability.ANCHORED: "Stays in its slot until it dies",
+	Ability.STRIKE_STRONGEST: "Strikes the foe with the most HP",
 }
 
 @export var title: String

@@ -143,44 +143,136 @@ func _round_bonus(
 
 ## Plans attacks from the current formations. If all lanes are open, the
 ## nearest opposing pair trades blows across lanes to keep the fight moving.
+## Damage adds up over the round, so a unit hit twice dies once, and units that
+## already fell this round neither attack nor get targeted again.
 func plan_attacks() -> Array[BattleEvent]:
 	var events: Array[BattleEvent] = []
 	if run.army.is_empty() or enemies_defeated():
 		return events
+	var damage: Dictionary[UnitState, int] = {}
+	var dead: Dictionary[UnitState, bool] = {}
 	var cross_lane := _cross_lane_pair()
+	var cross_dueled := false
 	for column in COLUMN_COUNT:
-		var ally := allies[column]
-		var enemy := enemies[column]
+		var ally := _alive(allies[column], dead)
+		var enemy := _alive(enemies[column], dead)
 		if column == cross_lane.x:
-			_plan_duel(column, cross_lane.y, events)
+			if ally != null:
+				_plan_duel(column, cross_lane.y, events, damage, dead)
+				cross_dueled = true
+			elif cross_lane.y < column and _alive(enemies[cross_lane.y], dead) != null:
+				# The cross-lane ally fell before its duel; its partner strikes alone.
+				_plan_solo(cross_lane.y, false, events, damage, dead)
 		elif column == cross_lane.y:
-			continue
+			var duel_ahead := cross_lane.x > column and _alive(allies[cross_lane.x], dead) != null
+			if enemy != null and not cross_dueled and not duel_ahead:
+				_plan_solo(column, false, events, damage, dead)
 		elif ally != null and enemy != null:
-			_plan_duel(column, column, events)
+			_plan_duel(column, column, events, damage, dead)
 		elif ally != null:
-			events.append(_attack_event(BattleEvent.Side.ALLY, ally, null, column))
+			_plan_solo(column, true, events, damage, dead)
 		elif enemy != null:
-			events.append(_attack_event(BattleEvent.Side.ENEMY, enemy, null, column))
+			_plan_solo(column, false, events, damage, dead)
 	return events
 
 
-func _plan_duel(ally_column: int, enemy_column: int, events: Array[BattleEvent]) -> void:
-	var ally := allies[ally_column]
-	var enemy := enemies[enemy_column]
-	var attack := _attack_event(BattleEvent.Side.ALLY, ally, enemy, ally_column)
-	attack.to_column = enemy_column
-	events.append(attack)
-	var retaliation := _attack_event(BattleEvent.Side.ENEMY, enemy, ally, enemy_column)
-	retaliation.to_column = ally_column
-	events.append(retaliation)
-	if enemy.combat_hp() <= attack.amount:
-		events.append(
-			BattleEvent.new(BattleEvent.Kind.DEATH, BattleEvent.Side.ENEMY, enemy, enemy_column)
-		)
-	if ally.combat_hp() <= retaliation.amount:
-		events.append(
-			BattleEvent.new(BattleEvent.Kind.DEATH, BattleEvent.Side.ALLY, ally, ally_column)
-		)
+func _alive(unit: UnitState, dead: Dictionary[UnitState, bool]) -> UnitState:
+	return null if unit == null or dead.has(unit) else unit
+
+
+## A unit with nobody across strikes the empty lane, or its STRIKE_STRONGEST target.
+func _plan_solo(
+	column: int,
+	is_ally: bool,
+	events: Array[BattleEvent],
+	damage: Dictionary[UnitState, int],
+	dead: Dictionary[UnitState, bool],
+) -> void:
+	_plan_deaths([_plan_strike(column, -1, is_ally, events, damage, dead)], events, damage, dead)
+
+
+## Both sides strike before anyone falls, so a defender killed by the attack
+## still retaliates.
+func _plan_duel(
+	ally_column: int,
+	enemy_column: int,
+	events: Array[BattleEvent],
+	damage: Dictionary[UnitState, int],
+	dead: Dictionary[UnitState, bool],
+) -> void:
+	var attack := _plan_strike(ally_column, enemy_column, true, events, damage, dead)
+	var retaliation := _plan_strike(enemy_column, ally_column, false, events, damage, dead)
+	_plan_deaths([attack, retaliation], events, damage, dead)
+
+
+## One unit strikes the unit in `target_column` (-1 for none), or the opposing
+## unit with the most HP left when it has STRIKE_STRONGEST.
+func _plan_strike(
+	column: int,
+	target_column: int,
+	is_ally: bool,
+	events: Array[BattleEvent],
+	damage: Dictionary[UnitState, int],
+	dead: Dictionary[UnitState, bool],
+) -> BattleEvent:
+	var side := BattleEvent.Side.ALLY if is_ally else BattleEvent.Side.ENEMY
+	var row := allies if is_ally else enemies
+	var targets := enemies if is_ally else allies
+	var attacker := row[column]
+	if attacker.definition.battle_ability(not is_ally) == UnitDefinition.Ability.STRIKE_STRONGEST:
+		target_column = _strongest_column(targets, column, damage, dead)
+	var target: UnitState = targets[target_column] if target_column != -1 else null
+	var event := _attack_event(side, attacker, target, column)
+	event.to_column = target_column if target_column != -1 else column
+	events.append(event)
+	if target != null:
+		damage[target] = damage.get(target, 0) + event.amount
+	return event
+
+
+## The column of the unit with the most HP left after this round's planned hits,
+## nearest to `from_column` on ties, or -1 when the row is empty.
+func _strongest_column(
+	row: Array[UnitState],
+	from_column: int,
+	damage: Dictionary[UnitState, int],
+	dead: Dictionary[UnitState, bool],
+) -> int:
+	var best := -1
+	var best_hp := 0
+	for column in COLUMN_COUNT:
+		var unit := row[column]
+		if unit == null or dead.has(unit):
+			continue
+		var hp_left: int = unit.combat_hp() - damage.get(unit, 0)
+		var closer := best != -1 and absi(column - from_column) < absi(best - from_column)
+		if best == -1 or hp_left > best_hp or (hp_left == best_hp and closer):
+			best = column
+			best_hp = hp_left
+	return best
+
+
+## Adds a DEATH event for each struck unit whose planned damage reaches its HP.
+func _plan_deaths(
+	strikes: Array[BattleEvent],
+	events: Array[BattleEvent],
+	damage: Dictionary[UnitState, int],
+	dead: Dictionary[UnitState, bool],
+) -> void:
+	for strike in strikes:
+		var target := strike.target
+		if target == null or dead.has(target):
+			continue
+		if target.combat_hp() <= damage[target]:
+			dead[target] = true
+			var target_side := (
+				BattleEvent.Side.ENEMY
+				if strike.side == BattleEvent.Side.ALLY
+				else BattleEvent.Side.ALLY
+			)
+			events.append(
+				BattleEvent.new(BattleEvent.Kind.DEATH, target_side, target, strike.to_column)
+			)
 
 
 func _cross_lane_pair() -> Vector2i:
