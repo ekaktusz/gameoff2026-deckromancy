@@ -166,6 +166,10 @@ func _check_gameplay() -> void:
 	battle_view.get_node("Fx").child_entered_tree.connect(
 		func(label: Label) -> void: popups.append(label.text)
 	)
+	var rip_sparks := [0]
+	battle_view.child_entered_tree.connect(
+		func(node: Node) -> void: rip_sparks[0] += int(node is RipSparks)
+	)
 	Engine.time_scale = 8.0
 	await _wait_for_action(action)
 	_expect(battle.allies[1] == starters[1], "The first battle honors the chosen starting slots")
@@ -185,7 +189,8 @@ func _check_gameplay() -> void:
 	_expect(popups.count("+1/+1") == 1, "Grave Hound shows +1/+1")
 	_expect(popups.count("+1/+0") == 1, "Silt Guard's graveyard bonus raises attack only")
 	_expect(popups.count("+2/+2") == 1, "Rook Captain shows +2/+2 with two allies to its right")
-	_expect(popups.count("+1 RiP") == 1, "Only the enemy death should award RiP")
+	_expect(rip_sparks[0] == 1, "Only the enemy death should send RiP sparks")
+	_expect(not popups.has("+1 RiP"), "RiP gains show sparks instead of floating text")
 	_expect(battle.run.rp == 2 and not popups.has("-1 RiP"), "Empty hits must leave RiP unchanged")
 	var fallen := starters[0]
 	fallen.hp = 1

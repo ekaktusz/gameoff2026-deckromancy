@@ -426,7 +426,6 @@ func _play_rip_gain(amount: int, from: Vector2) -> void:
 	if amount == 0:
 		return
 	var to := _rip.global_position + _rip.size / 2
-	FloatingText.spawn(_fx, "%+d RiP" % amount, GAIN_COLOR, from, to, _t(0.7))
 	# Sparks go above everything; Fx only holds labels.
 	var sparks := RipSparks.spawn(self, from, to, _rip.get_theme_color("font_color"), _t(0.7))
 	await _wait(sparks)
