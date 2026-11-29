@@ -7,7 +7,8 @@ extends Node2D
 const FRAME_COLOR := Color(1, 1, 1, 0.18)
 const HIGHLIGHT_COLOR := Color(0.62, 0.82, 1, 0.75)
 
-## Scale of the cards placed in this row; slots match the card size.
+## Scale of the slots in this row. Cards standing in a slot rest at
+## Card2D.SLOTTED_SCALE on top of it, so they are a bit larger than the slot.
 @export var card_scale: float = 1.0:
 	set(value):
 		card_scale = value
@@ -38,6 +39,11 @@ func column_at(global_point: Vector2) -> int:
 		if rect.has_point(global_point):
 			return column
 	return -1
+
+
+## The scale a card standing in one of these slots rests at.
+func card_base_scale() -> Vector2:
+	return Vector2.ONE * card_scale * Card2D.SLOTTED_SCALE
 
 
 func _slot_size() -> Vector2:

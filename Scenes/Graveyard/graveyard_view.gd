@@ -84,11 +84,13 @@ func display(run: DeckRun, dead: Array[UnitState], is_starting_yard: bool = fals
 	for unit: UnitState in targets:
 		var for_revival := dead.has(unit)
 		var target := to_global(targets[unit])
+		var in_slot := is_starting_yard and not for_revival
+		var rest_scale := _army_slots.card_base_scale() if in_slot else Vector2.ONE * card_scale
 		var card: Card2D = _cards.get(unit)
 		if card == null:
 			card = CARD_SCENE.instantiate() as Card2D
 			_card_layer.add_child(card)
-			card.base_scale = Vector2.ONE * card_scale
+			card.base_scale = rest_scale
 			card.global_position = target
 			card.dragged.connect(func(point: Vector2) -> void: unit_dragged.emit(unit, point))
 			card.dropped.connect(func(point: Vector2) -> void: unit_dropped.emit(unit, point))
@@ -98,8 +100,11 @@ func display(run: DeckRun, dead: Array[UnitState], is_starting_yard: bool = fals
 		elif is_starting_yard:
 			# ponytail: Snap to slots so a card can be dragged again immediately.
 			card.global_position = target
+			if card.base_scale != rest_scale:
+				card.base_scale = rest_scale
 		elif not card.global_position.is_equal_approx(target):
 			card.move_to(target, MOVE_TIME)
+		card.slotted = in_slot
 		card.display(unit, Card2D.Look.DEAD if for_revival else Card2D.Look.ALLY, for_revival)
 		var can_drag := run.can_raise() if for_revival else is_starting_yard
 		card.draggable = interactions_enabled and can_drag

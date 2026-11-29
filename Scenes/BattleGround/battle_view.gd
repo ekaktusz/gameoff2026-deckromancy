@@ -153,6 +153,8 @@ func _sync() -> void:
 func _add_card(unit: UnitState, side: int, at: Vector2) -> Card2D:
 	var card := CARD_SCENE.instantiate() as Card2D
 	_card_layer.add_child(card)
+	card.slotted = true
+	card.base_scale = (_ally_slots if side == ALLY else _enemy_slots).card_base_scale()
 	card.global_position = at
 	card.display(unit, _look(side))
 	card.clicked.connect(_on_card_clicked.bind(unit))

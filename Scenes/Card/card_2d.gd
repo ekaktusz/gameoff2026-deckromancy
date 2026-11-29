@@ -28,6 +28,12 @@ const DRAG_THRESHOLD := 10.0
 const NAME_FONT_SIZE := 17
 const NAME_MIN_FONT_SIZE := 13
 const HOVER_Z := 5
+const HOVER_SCALE := 1.14
+const DEAD_HOVER_SCALE := 1.38
+## Cards standing in a slot rest at the regular hover size...
+const SLOTTED_SCALE := 1.14
+## ...and their hover grows 1.5 times as much as the regular one.
+const SLOTTED_HOVER_SCALE := 1.21
 const DRAG_Z := 32
 const MARK_COLOR := Color(0.65, 1.0, 0.36)
 
@@ -57,6 +63,8 @@ var dimmed: bool = false:
 		dimmed = value
 		_art_modulate = _rest_modulate()
 ## Scale the card rests at; animations return to it.
+## Whether the card stands in a slot, which gives it a stronger hover.
+var slotted: bool = false
 var base_scale: Vector2 = Vector2.ONE:
 	set(value):
 		base_scale = value
@@ -220,7 +228,11 @@ func _set_hovered(value: bool, immediate: bool = false) -> void:
 	_hovered = value
 	if _hover_tween != null:
 		_hover_tween.kill()
-	var enlarged := 1.38 if look == Look.DEAD else 1.14
+	var enlarged := HOVER_SCALE
+	if look == Look.DEAD:
+		enlarged = DEAD_HOVER_SCALE
+	elif slotted:
+		enlarged = SLOTTED_HOVER_SCALE
 	var target_scale := base_scale * enlarged if value else base_scale
 	if value:
 		if _pop_tween != null and _pop_tween.is_running():
