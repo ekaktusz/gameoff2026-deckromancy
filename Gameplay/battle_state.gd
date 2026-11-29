@@ -14,8 +14,6 @@ var graveyard: Array[UnitState]:
 	get:
 		return run.graveyard
 var round_number: int = 0
-## Units on both rows that died this battle.
-var fallen_count: int = 0
 ## Units on both rows that changed column in the latest round.
 var last_shift_count: int = 0
 ## Target shifts the latest round refused: {"unit": mover, "blocker": unit in the way}.
@@ -320,7 +318,6 @@ func apply_death(event: BattleEvent) -> int:
 	if event.sacrificed:
 		unit.marks += 1
 	run.bury(unit)
-	fallen_count += 1
 	if is_ally:
 		run.army.erase(unit)
 		return 0

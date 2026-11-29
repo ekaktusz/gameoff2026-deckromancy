@@ -289,12 +289,10 @@ func _on_action_pressed() -> void:
 		finished.emit(true)
 		return
 
-	var previous_rp := _battle.run.rp
-	var previous_fallen := _battle.fallen_count
 	_selected_column = -1
 	_busy = true
 	_refresh()
-	_status.text = "Round %d" % (_battle.round_number + 1)
+	_status.text = ""
 	var shifts := _battle.begin_round()
 	for card: Card2D in _cards.values():
 		card.display(card.unit, card.look)
@@ -303,21 +301,6 @@ func _on_action_pressed() -> void:
 	await _play(_battle.plan_shift_deaths(shifts))
 	await _play(_battle.plan_bonuses(shifts))
 	await _play(_battle.plan_attacks())
-
-	var enemies_left := _battle.enemies_remaining()
-	var enemy_status := "No enemies left"
-	if enemies_left > 0:
-		enemy_status = tr_n("%d enemy left", "%d enemies left", enemies_left) % enemies_left
-	_status.text = (
-		"Round %d  ·  %s  ·  %d shifted  ·  %d fallen  ·  %+d RiP"
-		% [
-			_battle.round_number,
-			enemy_status,
-			_battle.last_shift_count,
-			_battle.fallen_count - previous_fallen,
-			_battle.run.rp - previous_rp,
-		]
-	)
 	_sync()
 	_busy = false
 	_refresh()

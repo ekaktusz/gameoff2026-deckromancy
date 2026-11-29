@@ -730,10 +730,8 @@ func _check_graveyard_persistence() -> void:
 	var first := BattleState.new(run, encounter)
 	var enemy := first.enemies[2]
 	first.apply_death(BattleEvent.new(BattleEvent.Kind.DEATH, BattleEvent.Side.ENEMY, enemy, 2))
-	_expect(first.fallen_count == 1, "Deaths are counted per battle")
 	var second := BattleState.new(run, encounter)
 	_expect(second.graveyard == [enemy], "The graveyard carries over to the next battle")
-	_expect(second.fallen_count == 0, "A new battle starts with no fallen units")
 	var newest: UnitState
 	for index in DeckRun.MAX_GRAVEYARD:
 		newest = UnitState.new(UnitDefinition.new())
