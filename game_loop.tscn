@@ -20,7 +20,7 @@
 [ext_resource type="Resource" uid="uid://7r3gnwn15ujd" path="res://Gameplay/Units/gutter_ram.tres" id="18"]
 [ext_resource type="Resource" uid="uid://i1d1sjvhi8w8" path="res://Gameplay/Units/darius.tres" id="19"]
 [ext_resource type="PackedScene" path="res://Scenes/Story/story_box.tscn" id="20"]
-[ext_resource type="Material" path="res://Scenes/Fx/vignette_material.tres" id="vignette"]
+[ext_resource type="Texture2D" path="res://assets/backgrounds/vignette.png" id="vignette"]
 
 [sub_resource type="Theme" id="Theme_prototype"]
 default_font_size = 26
@@ -495,8 +495,7 @@ mouse_filter = 2
 expand_mode = 1
 stretch_mode = 6
 
-[node name="Vignette" type="ColorRect" parent="MapBackground"]
-material = ExtResource("vignette")
+[node name="Vignette" type="TextureRect" parent="MapBackground"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -504,6 +503,8 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+texture = ExtResource("vignette")
+expand_mode = 1
 
 [node name="Screen" type="MarginContainer" parent="." unique_id=393589981]
 layout_mode = 1

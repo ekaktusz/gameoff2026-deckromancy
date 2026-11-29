@@ -4,7 +4,7 @@
 [ext_resource type="PackedScene" path="res://Scenes/Graveyard/graveyard_scene.tscn" id="2"]
 [ext_resource type="Script" path="res://Scenes/BattleGround/slot_row.gd" id="3"]
 [ext_resource type="Texture2D" path="res://assets/backgrounds/battle_bg.png" id="4"]
-[ext_resource type="Material" path="res://Scenes/Fx/vignette_material.tres" id="vignette"]
+[ext_resource type="Texture2D" path="res://assets/backgrounds/vignette.png" id="vignette"]
 
 [node name="BattleGround" type="Node2D"]
 script = ExtResource("1")
@@ -15,13 +15,8 @@ position = Vector2(960, 540)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("4")
 
-[node name="Vignette" type="ColorRect" parent="Background"]
-material = ExtResource("vignette")
-offset_left = -1920.0
-offset_top = -1080.0
-offset_right = 1920.0
-offset_bottom = 1080.0
-mouse_filter = 2
+[node name="Vignette" type="Sprite2D" parent="Background"]
+texture = ExtResource("vignette")
 
 [node name="Camera" type="Camera2D" parent="."]
 anchor_mode = 0
