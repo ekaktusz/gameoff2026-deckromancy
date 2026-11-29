@@ -23,6 +23,7 @@ theme_override_constants/outline_size = 6
 
 [node name="ArmyCards" type="HBoxContainer" parent="."]
 mouse_filter = 2
+alignment = 1
 theme_override_constants/separation = 36
 
 [node name="Retry" type="Button" parent="."]
