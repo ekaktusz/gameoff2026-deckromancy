@@ -21,13 +21,20 @@ const DEAL_OFFSET := 760.0
 const DAMAGE_COLOR := Color(1, 0.86, 0.74)
 const GAIN_COLOR := Color(0.55, 1, 0.45)
 const STAT_LOSS_COLOR := Color(1, 0.4, 0.35)
+## Every 10 damage in a single hit adds one tenth of shake, up to five tenths at 50.
+const SHAKE_DAMAGE_STEP := 10
+const SHAKE_MAX_TENTHS := 5
+## Camera offset of a full-strength (10/10) shake, in pixels.
+const SHAKE_FULL_STRENGTH := 40.0
 
 var _battle: BattleState
 var _cards: Dictionary = {}
 var _selected_column: int = -1
 var _busy: bool = false
+var _shake_tween: Tween
 
 @onready var _background: Sprite2D = $Background
+@onready var _camera: Camera2D = $Camera
 @onready var _enemy_slots: SlotRow = $EnemySlots
 @onready var _ally_slots: SlotRow = $AllySlots
 @onready var _card_layer: Node2D = $Cards
@@ -62,7 +69,7 @@ func _position_background() -> void:
 	var texture_size := _background.texture.get_size()
 	var fit := minf(viewport_size.x / texture_size.x, viewport_size.y / texture_size.y)
 	_background.scale = Vector2.ONE * fit
-	_background.position = viewport_size / 2.0
+	_background.position = viewport_size / 2.0 + _camera.offset
 
 
 func _deal_in() -> void:
@@ -367,9 +374,39 @@ func _play_attack(event: BattleEvent) -> void:
 		event.target.take_damage(event.amount)
 		defender.hit(event.target.combat_hp(), _t(0.3))
 		SoundManager.play_sfx(HIT_SFX)
+		_shake(event.amount)
 		var above := defender.global_position + Vector2(0, -70)
 		FloatingText.spawn(_fx, "-%d" % event.amount, DAMAGE_COLOR, above, Vector2.INF, _t(0.8))
 	await _wait(attacker.lunge(point, _t(0.4), on_impact))
+
+
+## Shake strength in tenths for a hit: 1/10 from 10 damage, one more tenth for
+## every further 10, capped at 5/10 from 50 damage.
+static func shake_tenths(damage: int) -> int:
+	return clampi(floori(float(damage) / SHAKE_DAMAGE_STEP), 0, SHAKE_MAX_TENTHS)
+
+
+func _shake(damage: int) -> void:
+	var tenths := shake_tenths(damage)
+	if tenths <= 0:
+		return
+	if _shake_tween != null:
+		_shake_tween.kill()
+	var strength := SHAKE_FULL_STRENGTH * tenths / 10.0
+	_shake_tween = create_tween()
+	_shake_tween.tween_method(_apply_shake.bind(strength), 1.0, 0.0, _t(0.15 + 0.05 * tenths))
+	_shake_tween.tween_callback(_set_shake_offset.bind(Vector2.ZERO))
+
+
+func _apply_shake(decay: float, strength: float) -> void:
+	_set_shake_offset(Vector2(randf_range(-1, 1), randf_range(-1, 1)) * strength * decay)
+
+
+## Moves the camera; the background follows it so the whole art stays on screen
+## and its edges never show while everything else shakes.
+func _set_shake_offset(offset: Vector2) -> void:
+	_camera.offset = offset
+	_background.position = get_viewport_rect().size / 2.0 + offset
 
 
 func _play_death(event: BattleEvent) -> void:

@@ -8,6 +8,8 @@ const STARTING_OFFER_SIZE := 4
 
 @export var enemy_pool: Array[UnitDefinition] = []
 @export var encounters: Array[EncounterDefinition] = []
+## Debug cards offered at the start of every run, after the random draft.
+@export var test_units: Array[UnitDefinition] = []
 
 var _run: DeckRun
 var _starting_graveyard: Array[UnitState] = []
@@ -39,6 +41,9 @@ func _start_run() -> void:
 	pool.shuffle()
 	for unit in pool.slice(0, STARTING_OFFER_SIZE):
 		_starting_graveyard.append(UnitState.new(unit))
+	for unit in test_units:
+		if unit != null:
+			_starting_graveyard.append(UnitState.new(unit))
 
 	var graveyard := GRAVEYARD.instantiate() as GraveyardView
 	_show_screen(graveyard)

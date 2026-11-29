@@ -24,6 +24,7 @@ func _check_gameplay() -> void:
 	menu.free()
 	_check_portraits()
 	_check_abilities()
+	_check_screen_shake()
 	_check_deaths()
 	_check_graveyard_persistence()
 	var game_scene := load("res://game_loop.tscn") as PackedScene
@@ -363,11 +364,16 @@ func _check_map_backgrounds(scene: PackedScene) -> void:
 		game.get_node("World/GraveyardScene/Continue").visible, "Dismiss story to start drafting"
 	)
 	var offered_definitions: Array[UnitDefinition] = []
+	var offered_tests: Array[UnitDefinition] = []
 	for unit: UnitState in game.get("_starting_graveyard"):
+		if game.test_units.has(unit.definition):
+			offered_tests.append(unit.definition)
+			continue
 		_expect(game.enemy_pool.has(unit.definition), "Starters come from the base unit pool")
 		_expect(not offered_definitions.has(unit.definition), "Starters must be distinct")
 		offered_definitions.append(unit.definition)
 	_expect(offered_definitions.size() == 4, "Offer four starters per run")
+	_expect(offered_tests == game.test_units, "Test units are offered after the draft")
 	game._show_map()
 	_expect(background.visible and background.texture == city_start, "Map must begin with city 00")
 	_expect(background.modulate != Color.WHITE, "Restore the normal map background")
@@ -723,6 +729,16 @@ func _check_graveyard_persistence() -> void:
 	_expect(run.graveyard.size() == 9, "The graveyard holds at most 9 units")
 	_expect(not run.graveyard.has(enemy), "The oldest unit drops out of a full graveyard")
 	_expect(run.graveyard.back() == newest, "The newest unit stays in the graveyard")
+
+
+func _check_screen_shake() -> void:
+	var battle_view: GDScript = load("res://Scenes/BattleGround/battle_view.gd")
+	var expected := {0: 0, 9: 0, 10: 1, 19: 1, 20: 2, 39: 3, 40: 4, 50: 5, 99: 5}
+	for damage: int in expected:
+		_expect(
+			battle_view.shake_tenths(damage) == expected[damage],
+			"%d damage must shake at %d/10" % [damage, expected[damage]]
+		)
 
 
 func _check_deaths() -> void:

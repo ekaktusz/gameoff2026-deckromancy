@@ -69,7 +69,7 @@ func display(run: DeckRun, dead: Array[UnitState], is_starting_yard: bool = fals
 
 	var targets := {}
 	for index in dead.size():
-		targets[dead[index]] = grid_origin + _cell(index)
+		targets[dead[index]] = _grid_origin(dead.size(), is_starting_yard) + _cell(index)
 	if is_starting_yard:
 		for unit in run.army:
 			targets[unit] = to_local(_army_slots.slot_position(run.starting_slots[unit]))
@@ -122,6 +122,15 @@ func restore_drag_position(unit: UnitState) -> void:
 	var card: Card2D = _cards.get(unit)
 	if card != null:
 		card.restore_drag_position()
+
+
+## Lifts a multi-row starting offer by half a row per extra row so it stays clear
+## of the army slots below.
+func _grid_origin(count: int, is_starting_yard: bool) -> Vector2:
+	var rows := ceili(float(count) / maxi(1, grid_columns))
+	if not is_starting_yard or rows <= 1:
+		return grid_origin
+	return grid_origin - Vector2(0, cell_size.y * (rows - 1) / 2.0)
 
 
 func _cell(index: int) -> Vector2:
