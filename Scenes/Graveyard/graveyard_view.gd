@@ -65,7 +65,7 @@ func display(run: DeckRun, dead: Array[UnitState], is_starting_yard: bool = fals
 	_army_label.visible = is_starting_yard
 	_army_slots.visible = is_starting_yard
 	_continue_button.visible = is_starting_yard
-	_continue_button.disabled = run.army.size() != DeckRun.STARTING_ARMY_SIZE
+	_continue_button.disabled = run.army.is_empty()
 
 	var targets := {}
 	for index in dead.size():

@@ -56,12 +56,6 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 38
 text = "Settings"
 
-[node name="Credits" type="Button" parent="PauseMenuContainer/VBoxContainer"]
-custom_minimum_size = Vector2(0, 100)
-layout_mode = 2
-theme_override_font_sizes/font_size = 38
-text = "Credits"
-
 [node name="RestartButton" type="Button" parent="PauseMenuContainer/VBoxContainer"]
 custom_minimum_size = Vector2(0, 100)
 layout_mode = 2
@@ -81,7 +75,6 @@ theme_override_font_sizes/font_size = 38
 text = "Back"
 
 [connection signal="pressed" from="PauseMenuContainer/VBoxContainer/SettingsButton" to="." method="_on_settings_button_pressed"]
-[connection signal="pressed" from="PauseMenuContainer/VBoxContainer/Credits" to="." method="_on_credits_pressed"]
 [connection signal="pressed" from="PauseMenuContainer/VBoxContainer/RestartButton" to="." method="_on_restart_button_pressed"]
 [connection signal="pressed" from="PauseMenuContainer/VBoxContainer/QuitButton" to="." method="_on_quit_button_pressed"]
 [connection signal="pressed" from="PauseMenuContainer/VBoxContainer/BackButton" to="." method="_on_back_button_pressed"]

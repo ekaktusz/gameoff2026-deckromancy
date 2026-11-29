@@ -518,7 +518,6 @@ visible = false
 [node name="SettingsMenu" parent="UI" unique_id=998826757 instance=ExtResource("10")]
 visible = false
 
-[connection signal="credits_menu_requested" from="UI/PauseMenu" to="UI" method="_on_pause_menu_credits_menu_requested"]
 [connection signal="restart_requested" from="UI/PauseMenu" to="UI" method="_on_pause_menu_restart_requested"]
 [connection signal="settings_menu_requested" from="UI/PauseMenu" to="UI" method="_on_pause_menu_settings_menu_requested"]
 [connection signal="restart_requested" from="UI" to="." method="_restart_run"]
