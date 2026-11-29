@@ -32,6 +32,7 @@ var _cards: Dictionary = {}
 var _selected_column: int = -1
 var _busy: bool = false
 var _shake_tween: Tween
+var _rip_wobble: Tween
 
 @onready var _background: Sprite2D = $Background
 @onready var _camera: Camera2D = $Camera
@@ -425,10 +426,27 @@ func _play_rip_gain(amount: int, from: Vector2) -> void:
 	if amount == 0:
 		return
 	var to := _rip.global_position + _rip.size / 2
-	await _wait(FloatingText.spawn(_fx, "%+d RiP" % amount, GAIN_COLOR, from, to, _t(0.7)))
+	FloatingText.spawn(_fx, "%+d RiP" % amount, GAIN_COLOR, from, to, _t(0.7))
+	# Sparks go above everything; Fx only holds labels.
+	var sparks := RipSparks.spawn(self, from, to, _rip.get_theme_color("font_color"), _t(0.7))
+	await _wait(sparks)
 	SoundManager.play_sfx(RIP_GAIN_SFX)
 	_refresh_rip()
+	_wobble_rip()
 	_graveyard.display(_battle.run, _battle.graveyard)
+
+
+## A short springy pop on the RiP counter when gathered sparks reach it.
+func _wobble_rip() -> void:
+	if _rip_wobble != null:
+		_rip_wobble.kill()
+	_rip.pivot_offset = _rip.size / 2
+	_rip_wobble = create_tween()
+	for step: Vector2 in [Vector2(1.25, 0.08), Vector2(0.9, -0.06), Vector2(1.06, 0.03)]:
+		_rip_wobble.tween_property(_rip, "scale", Vector2.ONE * step.x, _t(0.08))
+		_rip_wobble.parallel().tween_property(_rip, "rotation", step.y, _t(0.08))
+	_rip_wobble.tween_property(_rip, "scale", Vector2.ONE, _t(0.1))
+	_rip_wobble.parallel().tween_property(_rip, "rotation", 0.0, _t(0.1))
 
 
 func _row(side: int) -> Array[UnitState]:
