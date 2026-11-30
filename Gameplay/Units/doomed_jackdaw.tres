@@ -10,6 +10,6 @@ title = "Doomed Jackdaw"
 attack = 9
 hp = 5
 faction = 2
-ability = 5
+ability = 14
 portrait = ExtResource("2")
 mark_overlay = ExtResource("3")

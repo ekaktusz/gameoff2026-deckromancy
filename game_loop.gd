@@ -5,9 +5,14 @@ const MAP := preload("res://Scenes/Map/map_scene.tscn")
 const BATTLE := preload("res://Scenes/BattleGround/battle_ground.tscn")
 const STORY_BOX := preload("res://Scenes/Story/story_box.gd")
 const STARTING_OFFER_SIZE := 4
+## TEMPORARY testing aid: every level on the map can be picked. A yellow banner
+## shows while it is on. Set to false before release.
+const UNLOCK_ALL_LEVELS := true
 
 @export var enemy_pool: Array[UnitDefinition] = []
 @export var encounters: Array[EncounterDefinition] = []
+## Debug cards offered at the start of every run, after the random draft.
+@export var test_units: Array[UnitDefinition] = []
 
 var _run: DeckRun
 var _starting_graveyard: Array[UnitState] = []
@@ -20,6 +25,8 @@ var _screen: CanvasItem
 
 
 func _ready() -> void:
+	if UNLOCK_ALL_LEVELS:
+		_add_unlock_banner()
 	MusicPlayer.start_music()
 	_show_city_story(0, STORY_BOX.INTRO, _start_run)
 
@@ -39,6 +46,9 @@ func _start_run() -> void:
 	pool.shuffle()
 	for unit in pool.slice(0, STARTING_OFFER_SIZE):
 		_starting_graveyard.append(UnitState.new(unit))
+	for unit in test_units:
+		if unit != null:
+			_starting_graveyard.append(UnitState.new(unit))
 
 	var graveyard := GRAVEYARD.instantiate() as GraveyardView
 	_show_screen(graveyard)
@@ -56,7 +66,8 @@ func _on_starting_unit_dropped(unit: UnitState, point: Vector2, graveyard: Grave
 		graveyard.restore_drag_position(unit)
 		return
 	var occupant := _run.starting_slots.find_key(slot) as UnitState
-	if _run.starting_slots.has(unit):
+	var raising := not _run.starting_slots.has(unit)
+	if not raising:
 		if occupant != null:
 			_run.starting_slots[occupant] = _run.starting_slots[unit]
 	elif (
@@ -68,6 +79,8 @@ func _on_starting_unit_dropped(unit: UnitState, point: Vector2, graveyard: Grave
 		return
 	_run.starting_slots[unit] = slot
 	graveyard.display(_run, _starting_graveyard, true)
+	if raising:
+		graveyard.play_raise_sparks(unit)
 
 
 func _city_stage() -> int:
@@ -103,6 +116,8 @@ func _show_map() -> void:
 func _available_encounters() -> Array[EncounterDefinition]:
 	if _run.defeated or encounters.is_empty():
 		return []
+	if UNLOCK_ALL_LEVELS:
+		return encounters.duplicate()
 	if _run.cleared_encounters.is_empty():
 		return [encounters[0]]
 	return DeckRun.route_successors(_run.cleared_encounters.back(), encounters)
@@ -148,3 +163,25 @@ func _show_screen(screen: CanvasItem) -> void:
 		_screen_container.add_child(screen)
 	elif screen != null:
 		_world.add_child(screen)
+
+
+## The reminder that UNLOCK_ALL_LEVELS is on, above everything else.
+func _add_unlock_banner() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 100
+	add_child(layer)
+	var banner := PanelContainer.new()
+	banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	banner.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(1.0, 0.82, 0.1)
+	style.content_margin_top = 4
+	style.content_margin_bottom = 4
+	banner.add_theme_stylebox_override("panel", style)
+	var label := Label.new()
+	label.text = "TESTING: all levels unlocked - turn off UNLOCK_ALL_LEVELS in game_loop.gd"
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.add_theme_color_override("font_color", Color.BLACK)
+	label.add_theme_font_size_override("font_size", 22)
+	banner.add_child(label)
+	layer.add_child(banner)

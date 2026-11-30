@@ -21,13 +21,22 @@ const DEAL_OFFSET := 760.0
 const DAMAGE_COLOR := Color(1, 0.86, 0.74)
 const GAIN_COLOR := Color(0.55, 1, 0.45)
 const STAT_LOSS_COLOR := Color(1, 0.4, 0.35)
+const NOTICE_COLOR := Color(0.95, 0.92, 0.85)
+## Every 10 damage in a single hit adds one tenth of shake, up to five tenths at 50.
+const SHAKE_DAMAGE_STEP := 10
+const SHAKE_MAX_TENTHS := 5
+## Camera offset of a full-strength (10/10) shake, in pixels.
+const SHAKE_FULL_STRENGTH := 40.0
 
 var _battle: BattleState
 var _cards: Dictionary = {}
 var _selected_column: int = -1
 var _busy: bool = false
+var _shake_tween: Tween
+var _rip_wobble: Tween
 
 @onready var _background: Sprite2D = $Background
+@onready var _camera: Camera2D = $Camera
 @onready var _enemy_slots: SlotRow = $EnemySlots
 @onready var _ally_slots: SlotRow = $AllySlots
 @onready var _card_layer: Node2D = $Cards
@@ -62,7 +71,7 @@ func _position_background() -> void:
 	var texture_size := _background.texture.get_size()
 	var fit := minf(viewport_size.x / texture_size.x, viewport_size.y / texture_size.y)
 	_background.scale = Vector2.ONE * fit
-	_background.position = viewport_size / 2.0
+	_background.position = viewport_size / 2.0 + _camera.offset
 
 
 func _deal_in() -> void:
@@ -153,6 +162,8 @@ func _sync() -> void:
 func _add_card(unit: UnitState, side: int, at: Vector2) -> Card2D:
 	var card := CARD_SCENE.instantiate() as Card2D
 	_card_layer.add_child(card)
+	card.slotted = true
+	card.base_scale = (_ally_slots if side == ALLY else _enemy_slots).card_base_scale()
 	card.global_position = at
 	card.display(unit, _look(side))
 	card.clicked.connect(_on_card_clicked.bind(unit))
@@ -242,6 +253,10 @@ func _on_graveyard_dropped(unit: UnitState, point: Vector2) -> void:
 	await _wait(card.move_to(_slot_position(ALLY, column), _t(0.4)))
 	await _wait(card.pop(_t(0.25)))
 	card.z_index = 0
+	# The spent RiP flies from the counter into the card's new MARK.
+	var rip_centre := _rip.global_position + _rip.size / 2
+	var rip_color := _rip.get_theme_color("font_color")
+	await _wait(card.receive_mark_sparks(self, rip_centre, rip_color, _t(0.6)))
 	_busy = false
 	_refresh()
 
@@ -274,34 +289,19 @@ func _on_action_pressed() -> void:
 		finished.emit(true)
 		return
 
-	var previous_rp := _battle.run.rp
-	var previous_fallen := _battle.fallen_count
 	_selected_column = -1
 	_busy = true
 	_refresh()
-	_status.text = "Round %d" % (_battle.round_number + 1)
+	_status.text = ""
 	var shifts := _battle.begin_round()
 	for card: Card2D in _cards.values():
 		card.display(card.unit, card.look)
+	_show_blocked_shifts()
 	await _play_shifts(shifts)
 	await _play(_battle.plan_shift_deaths(shifts))
 	await _play(_battle.plan_bonuses(shifts))
+	await _play(_battle.plan_team_hp())
 	await _play(_battle.plan_attacks())
-
-	var enemies_left := _battle.enemies_remaining()
-	var enemy_status := "No enemies left"
-	if enemies_left > 0:
-		enemy_status = tr_n("%d enemy left", "%d enemies left", enemies_left) % enemies_left
-	_status.text = (
-		"Round %d  ·  %s  ·  %d shifted  ·  %d fallen  ·  %+d RiP"
-		% [
-			_battle.round_number,
-			enemy_status,
-			_battle.last_shift_count,
-			_battle.fallen_count - previous_fallen,
-			_battle.run.rp - previous_rp,
-		]
-	)
 	_sync()
 	_busy = false
 	_refresh()
@@ -317,24 +317,56 @@ func _play(events: Array[BattleEvent]) -> void:
 				await _play_death(event)
 			BattleEvent.Kind.BONUS:
 				bonus_tweens.append(_play_bonus(event))
+			BattleEvent.Kind.HEAL:
+				bonus_tweens.append(_play_heal(event))
 	await _wait_all(bonus_tweens)
 
 
+func _play_heal(event: BattleEvent) -> Tween:
+	_battle.apply_heal(event)
+	var card: Card2D = _cards[event.unit]
+	card.display(event.unit, _look(event.side))
+	var above := card.global_position + Vector2(0, -70)
+	return FloatingText.spawn(_fx, "+%d HP" % event.amount, GAIN_COLOR, above, Vector2.INF, _t(1.6))
+
+
 ## All shifts of a round slide at once. Cards trading places arc past each other.
+func _show_blocked_shifts() -> void:
+	for blocked in _battle.last_blocked_shifts:
+		var card: Card2D = _cards.get(blocked["unit"])
+		if card == null:
+			continue
+		var blocker: UnitState = blocked["blocker"]
+		var above := card.global_position + Vector2(0, -150)
+		var message := "Can't shift the %s..." % blocker.title()
+		FloatingText.spawn(_fx, message, NOTICE_COLOR, above, Vector2.INF, _t(1.6))
+
+
+## A card that moves twice in a round (e.g. shifts, then gets swapped by a boss)
+## waits for its first move before the next batch starts.
 func _play_shifts(shifts: Array[BattleEvent]) -> void:
+	var batch: Array[BattleEvent] = []
+	for event in shifts:
+		if batch.any(func(queued: BattleEvent) -> bool: return queued.unit == event.unit):
+			await _play_shift_batch(batch)
+			batch = []
+		batch.append(event)
+	await _play_shift_batch(batch)
+
+
+func _play_shift_batch(shifts: Array[BattleEvent]) -> void:
 	if shifts.is_empty():
 		return
 	var tweens: Array[Tween] = []
 	for event in shifts:
 		var card: Card2D = _cards[event.unit]
 		var arc := 0.0
-		if absi(event.to_column - event.column) > 1:
-			arc = SWAP_ARC
-		elif event.swapped:
+		if event.swapped:
 			arc = SWAP_ARC if event.to_column > event.column else -SWAP_ARC
+		elif absi(event.to_column - event.column) > 1:
+			arc = SWAP_ARC
 		tweens.append(card.move_to(_slot_position(event.side, event.to_column), _t(0.3), arc))
-	if not tweens.is_empty():
-		SoundManager.play_sfx(SHIFT_SFX)
+	SoundManager.play_sfx(SHIFT_SFX)
 	await _wait_all(tweens)
 
 
@@ -365,9 +397,39 @@ func _play_attack(event: BattleEvent) -> void:
 		event.target.take_damage(event.amount)
 		defender.hit(event.target.combat_hp(), _t(0.3))
 		SoundManager.play_sfx(HIT_SFX)
+		_shake(event.amount)
 		var above := defender.global_position + Vector2(0, -70)
 		FloatingText.spawn(_fx, "-%d" % event.amount, DAMAGE_COLOR, above, Vector2.INF, _t(0.8))
 	await _wait(attacker.lunge(point, _t(0.4), on_impact))
+
+
+## Shake strength in tenths for a hit: 1/10 from 10 damage, one more tenth for
+## every further 10, capped at 5/10 from 50 damage.
+static func shake_tenths(damage: int) -> int:
+	return clampi(floori(float(damage) / SHAKE_DAMAGE_STEP), 0, SHAKE_MAX_TENTHS)
+
+
+func _shake(damage: int) -> void:
+	var tenths := shake_tenths(damage)
+	if tenths <= 0:
+		return
+	if _shake_tween != null:
+		_shake_tween.kill()
+	var strength := SHAKE_FULL_STRENGTH * tenths / 10.0
+	_shake_tween = create_tween()
+	_shake_tween.tween_method(_apply_shake.bind(strength), 1.0, 0.0, _t(0.15 + 0.05 * tenths))
+	_shake_tween.tween_callback(_set_shake_offset.bind(Vector2.ZERO))
+
+
+func _apply_shake(decay: float, strength: float) -> void:
+	_set_shake_offset(Vector2(randf_range(-1, 1), randf_range(-1, 1)) * strength * decay)
+
+
+## Moves the camera; the background follows it so the whole art stays on screen
+## and its edges never show while everything else shakes.
+func _set_shake_offset(offset: Vector2) -> void:
+	_camera.offset = offset
+	_background.position = get_viewport_rect().size / 2.0 + offset
 
 
 func _play_death(event: BattleEvent) -> void:
@@ -386,10 +448,26 @@ func _play_rip_gain(amount: int, from: Vector2) -> void:
 	if amount == 0:
 		return
 	var to := _rip.global_position + _rip.size / 2
-	await _wait(FloatingText.spawn(_fx, "%+d RiP" % amount, GAIN_COLOR, from, to, _t(0.7)))
+	# Sparks go above everything; Fx only holds labels.
+	var sparks := RipSparks.spawn(self, from, to, _rip.get_theme_color("font_color"), _t(0.7))
+	await _wait(sparks)
 	SoundManager.play_sfx(RIP_GAIN_SFX)
 	_refresh_rip()
+	_wobble_rip()
 	_graveyard.display(_battle.run, _battle.graveyard)
+
+
+## A short springy pop on the RiP counter when gathered sparks reach it.
+func _wobble_rip() -> void:
+	if _rip_wobble != null:
+		_rip_wobble.kill()
+	_rip.pivot_offset = _rip.size / 2
+	_rip_wobble = create_tween()
+	for step: Vector2 in [Vector2(1.25, 0.08), Vector2(0.9, -0.06), Vector2(1.06, 0.03)]:
+		_rip_wobble.tween_property(_rip, "scale", Vector2.ONE * step.x, _t(0.08))
+		_rip_wobble.parallel().tween_property(_rip, "rotation", step.y, _t(0.08))
+	_rip_wobble.tween_property(_rip, "scale", Vector2.ONE, _t(0.1))
+	_rip_wobble.parallel().tween_property(_rip, "rotation", 0.0, _t(0.1))
 
 
 func _row(side: int) -> Array[UnitState]:

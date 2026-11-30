@@ -5,6 +5,7 @@
 
 [ext_resource type="Script" path="res://Scenes/BattleGround/slot_row.gd" id="3"]
 [ext_resource type="Texture2D" path="res://assets/backgrounds/temeto_00_noveny.png" id="4"]
+[ext_resource type="Texture2D" path="res://assets/backgrounds/vignette.png" id="vignette"]
 
 [node name="GraveyardScene" type="Node2D"]
 position = Vector2(64, 36)
@@ -18,6 +19,10 @@ texture = ExtResource("2")
 
 [node name="Plants" type="Sprite2D" parent="Background"]
 texture = ExtResource("4")
+
+[node name="Vignette" type="Sprite2D" parent="Background"]
+self_modulate = Color(1, 1, 1, 0.65)
+texture = ExtResource("vignette")
 
 [node name="Title" type="Label" parent="."]
 z_index = 31

@@ -28,8 +28,17 @@ const DRAG_THRESHOLD := 10.0
 const NAME_FONT_SIZE := 17
 const NAME_MIN_FONT_SIZE := 13
 const HOVER_Z := 5
+const HOVER_SCALE := 1.14
+## Cards standing in a slot rest at the regular hover size and grow by this on hover.
+const SLOTTED_SCALE := 1.14
+const SLOTTED_HOVER_SCALE := 1.16
 const DRAG_Z := 32
 const MARK_COLOR := Color(0.65, 1.0, 0.36)
+## Attack wind-up: the card pulls back by this share of the lunge, growing by
+## LUNGE_GROWTH, and holds there for LUNGE_HOLD_FRAMES (at 60 fps) before striking.
+const LUNGE_PULLBACK := 0.15
+const LUNGE_GROWTH := 1.05
+const LUNGE_HOLD_FRAMES := 12
 
 static var _opaque_bounds: Dictionary[Texture2D, Rect2] = {}
 
@@ -57,6 +66,8 @@ var dimmed: bool = false:
 		dimmed = value
 		_art_modulate = _rest_modulate()
 ## Scale the card rests at; animations return to it.
+## Whether the card stands in a slot, which gives it a stronger hover.
+var slotted: bool = false
 var base_scale: Vector2 = Vector2.ONE:
 	set(value):
 		base_scale = value
@@ -201,8 +212,18 @@ func _texture_bounds(texture: Texture2D) -> Rect2:
 
 func _draw_marks() -> void:
 	for mark in mini(_marks, UnitState.POOP_MARKS):
-		var pip := Vector2(77, -92 + mark * 29)
-		_marks_layer.draw_circle(pip, 5.0, MARK_COLOR)
+		_marks_layer.draw_circle(_mark_pip(mark), 5.0, MARK_COLOR)
+
+
+func _mark_pip(mark: int) -> Vector2:
+	return Vector2(77, -92 + mark * 29)
+
+
+## Revival: sparks gather from `from` (global) into the newest (lowest) MARK pip.
+## Returns the tween so callers can await it.
+func receive_mark_sparks(parent: Node, from: Vector2, color: Color, duration: float) -> Tween:
+	var pip := _marks_layer.to_global(_mark_pip(clampi(_marks - 1, 0, UnitState.POOP_MARKS - 1)))
+	return RipSparks.spawn(parent, from, pip, color, duration, Vector2(30, 80))
 
 
 func _process(_delta: float) -> void:
@@ -220,9 +241,13 @@ func _set_hovered(value: bool, immediate: bool = false) -> void:
 	_hovered = value
 	if _hover_tween != null:
 		_hover_tween.kill()
-	var enlarged := 1.38 if look == Look.DEAD else 1.14
-	var target_scale := base_scale * enlarged if value else base_scale
+	var target_scale := base_scale
 	if value:
+		if look == Look.DEAD:
+			# Shrunk graveyard cards return to their original card size while hovered.
+			target_scale = Vector2.ONE
+		else:
+			target_scale *= SLOTTED_HOVER_SCALE if slotted else HOVER_SCALE
 		if _pop_tween != null and _pop_tween.is_running():
 			_pop_tween.kill()
 		z_index = HOVER_Z
@@ -327,14 +352,27 @@ func move_to(target: Vector2, duration: float, arc: float = 0.0) -> Tween:
 func lunge(point: Vector2, duration: float, on_impact: Callable) -> Tween:
 	var home := global_position
 	var impact := Vector2(move_toward(point.x, home.x, SIZE.x * 0.45), lerpf(home.y, point.y, 0.38))
+	var pullback := home - (impact - home) * LUNGE_PULLBACK
 	z_index = 10
 	var tween := create_tween()
+	# Wind up: pull back while growing a little.
 	(
 		tween
-		. tween_property(self, "global_position", impact, duration * 0.45)
-		. set_trans(Tween.TRANS_BACK)
+		. tween_property(self, "global_position", pullback, duration * 0.2)
+		. set_trans(Tween.TRANS_QUAD)
+		. set_ease(Tween.EASE_OUT)
+	)
+	tween.parallel().tween_property(self, "scale", base_scale * LUNGE_GROWTH, duration * 0.2)
+	# Hold at the rearmost point at full size.
+	tween.tween_interval(LUNGE_HOLD_FRAMES / 60.0)
+	# Strike: rush forward while shrinking back to the resting size.
+	(
+		tween
+		. tween_property(self, "global_position", impact, duration * 0.25)
+		. set_trans(Tween.TRANS_QUAD)
 		. set_ease(Tween.EASE_IN)
 	)
+	tween.parallel().tween_property(self, "scale", base_scale, duration * 0.25)
 	tween.tween_callback(on_impact)
 	(
 		tween

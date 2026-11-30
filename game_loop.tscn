@@ -12,21 +12,22 @@
 [ext_resource type="PackedScene" uid="uid://c55vl17w7kkn0" path="res://UI/Menus/SettingsMenu/settings_menu.tscn" id="10"]
 [ext_resource type="Resource" uid="uid://cro6cj8jslpxt" path="res://Gameplay/Units/inner_gatekeeper.tres" id="11"]
 [ext_resource type="Resource" uid="uid://fd7m25db4i38" path="res://Gameplay/Units/citadel_lord.tres" id="12"]
-[ext_resource type="Resource" path="res://Gameplay/Units/shell_mender.tres" id="13"]
-[ext_resource type="Resource" path="res://Gameplay/Units/carapace_hexer.tres" id="14"]
-[ext_resource type="Resource" path="res://Gameplay/Units/ash_crow.tres" id="15"]
-[ext_resource type="Resource" path="res://Gameplay/Units/rook_captain.tres" id="16"]
-[ext_resource type="Resource" path="res://Gameplay/Units/doomed_jackdaw.tres" id="17"]
-[ext_resource type="Resource" path="res://Gameplay/Units/gutter_ram.tres" id="18"]
-[ext_resource type="Resource" path="res://Gameplay/Units/darius.tres" id="19"]
+[ext_resource type="Resource" uid="uid://dnd8052t6j5dc" path="res://Gameplay/Units/shell_mender.tres" id="13"]
+[ext_resource type="Resource" uid="uid://crepccaxocs36" path="res://Gameplay/Units/carapace_hexer.tres" id="14"]
+[ext_resource type="Resource" uid="uid://dmgyamjc4njtb" path="res://Gameplay/Units/ash_crow.tres" id="15"]
+[ext_resource type="Resource" uid="uid://dcyjmfmjbxf4v" path="res://Gameplay/Units/rook_captain.tres" id="16"]
+[ext_resource type="Resource" uid="uid://b4yhtifx756s3" path="res://Gameplay/Units/doomed_jackdaw.tres" id="17"]
+[ext_resource type="Resource" uid="uid://7r3gnwn15ujd" path="res://Gameplay/Units/gutter_ram.tres" id="18"]
+[ext_resource type="Resource" uid="uid://i1d1sjvhi8w8" path="res://Gameplay/Units/darius.tres" id="19"]
 [ext_resource type="PackedScene" path="res://Scenes/Story/story_box.tscn" id="20"]
+[ext_resource type="Texture2D" path="res://assets/backgrounds/vignette.png" id="vignette"]
 
 [sub_resource type="Theme" id="Theme_prototype"]
 default_font_size = 26
 
 [sub_resource type="Gradient" id="Gradient_streets"]
 offsets = PackedFloat32Array(0, 0.5, 1)
-colors = PackedColorArray(0.2212, 0.1162, 0.0596, 1.0000, 0.6753, 0.4102, 0.2208, 1.0000, 0.9146, 0.7958, 0.6846, 1.0000)
+colors = PackedColorArray(0.2212, 0.1162, 0.0596, 1, 0.6753, 0.4102, 0.2208, 1, 0.9146, 0.7958, 0.6846, 1)
 
 [sub_resource type="GradientTexture1D" id="Palette_streets"]
 resource_name = "Lower streets"
@@ -35,6 +36,7 @@ gradient = SubResource("Gradient_streets")
 [sub_resource type="Resource" id="Encounter_streets"]
 script = ExtResource("3")
 title = "Lower streets"
+enemies = Array[ExtResource("2")]([ExtResource("4"), ExtResource("5")])
 random_enemy_count = 2
 map_stage = 1
 next_lanes = Array[int]([-1, 1])
@@ -42,7 +44,7 @@ portrait_gradient = SubResource("Palette_streets")
 
 [sub_resource type="Gradient" id="Gradient_aqueduct"]
 offsets = PackedFloat32Array(0, 0.5, 1)
-colors = PackedColorArray(0.1757, 0.1398, 0.0779, 1.0000, 0.6036, 0.4830, 0.2015, 1.0000, 0.9205, 0.8830, 0.7599, 1.0000)
+colors = PackedColorArray(0.1757, 0.1398, 0.0779, 1, 0.6036, 0.483, 0.2015, 1, 0.9205, 0.883, 0.7599, 1)
 
 [sub_resource type="GradientTexture1D" id="Palette_aqueduct"]
 resource_name = "Old aqueduct"
@@ -59,7 +61,7 @@ portrait_gradient = SubResource("Palette_aqueduct")
 
 [sub_resource type="Gradient" id="Gradient_burial"]
 offsets = PackedFloat32Array(0, 0.5, 1)
-colors = PackedColorArray(0.0456, 0.0871, 0.1378, 1.0000, 0.3605, 0.5268, 0.7944, 1.0000, 0.6411, 0.7372, 0.9445, 1.0000)
+colors = PackedColorArray(0.0456, 0.0871, 0.1378, 1, 0.3605, 0.5268, 0.7944, 1, 0.6411, 0.7372, 0.9445, 1)
 
 [sub_resource type="GradientTexture1D" id="Palette_burial"]
 resource_name = "Burial row"
@@ -93,7 +95,7 @@ portrait_gradient = SubResource("Palette_cistern")
 
 [sub_resource type="Gradient" id="Gradient_market"]
 offsets = PackedFloat32Array(0, 0.5, 1)
-colors = PackedColorArray(0.0400, 0.0460, 0.1534, 1, 0.1364, 0.2823, 0.6756, 1, 0.6336, 0.8025, 0.9021, 1)
+colors = PackedColorArray(0.04, 0.046, 0.1534, 1, 0.1364, 0.2823, 0.6756, 1, 0.6336, 0.8025, 0.9021, 1)
 
 [sub_resource type="GradientTexture1D" id="Palette_market"]
 resource_name = "Market ruins"
@@ -109,7 +111,7 @@ portrait_gradient = SubResource("Palette_market")
 
 [sub_resource type="Gradient" id="Gradient_ossuary"]
 offsets = PackedFloat32Array(0, 0.5, 1)
-colors = PackedColorArray(0.1571, 0.0917, 0.1950, 1.0000, 0.6040, 0.1508, 0.7982, 1.0000, 0.8591, 0.7140, 0.9033, 1.0000)
+colors = PackedColorArray(0.1571, 0.0917, 0.195, 1, 0.604, 0.1508, 0.7982, 1, 0.8591, 0.714, 0.9033, 1)
 
 [sub_resource type="GradientTexture1D" id="Palette_ossuary"]
 resource_name = "Ossuary"
@@ -143,7 +145,7 @@ portrait_gradient = SubResource("Palette_gatekeeper")
 
 [sub_resource type="Gradient" id="Gradient_inner_streets"]
 offsets = PackedFloat32Array(0, 0.5, 1)
-colors = PackedColorArray(0.1766, 0.0484, 0.1082, 1.0000, 0.7642, 0.2565, 0.4596, 1.0000, 0.9482, 0.7035, 0.7851, 1.0000)
+colors = PackedColorArray(0.1766, 0.0484, 0.1082, 1, 0.7642, 0.2565, 0.4596, 1, 0.9482, 0.7035, 0.7851, 1)
 
 [sub_resource type="GradientTexture1D" id="Palette_inner_streets"]
 resource_name = "Inner city streets"
@@ -152,6 +154,7 @@ gradient = SubResource("Gradient_inner_streets")
 [sub_resource type="Resource" id="Encounter_inner_streets"]
 script = ExtResource("3")
 title = "Inner city streets"
+enemies = Array[ExtResource("2")]([ExtResource("4"), ExtResource("6"), ExtResource("5"), ExtResource("6")])
 random_enemy_count = 4
 map_stage = 5
 next_lanes = Array[int]([-1, 0, 1])
@@ -159,7 +162,7 @@ portrait_gradient = SubResource("Palette_inner_streets")
 
 [sub_resource type="Gradient" id="Gradient_roofs"]
 offsets = PackedFloat32Array(0, 0.5, 1)
-colors = PackedColorArray(0.0636, 0.0562, 0.1397, 1, 0.4461, 0.2818, 0.7881, 1, 0.7615, 0.7600, 0.9390, 1)
+colors = PackedColorArray(0.0636, 0.0562, 0.1397, 1, 0.4461, 0.2818, 0.7881, 1, 0.7615, 0.76, 0.939, 1)
 
 [sub_resource type="GradientTexture1D" id="Palette_roofs"]
 resource_name = "Signal roofs"
@@ -176,7 +179,7 @@ portrait_gradient = SubResource("Palette_roofs")
 
 [sub_resource type="Gradient" id="Gradient_barracks"]
 offsets = PackedFloat32Array(0, 0.5, 1)
-colors = PackedColorArray(0.1656, 0.1191, 0.0584, 1.0000, 0.7037, 0.5106, 0.1770, 1.0000, 0.8980, 0.8373, 0.6955, 1.0000)
+colors = PackedColorArray(0.1656, 0.1191, 0.0584, 1, 0.7037, 0.5106, 0.177, 1, 0.898, 0.8373, 0.6955, 1)
 
 [sub_resource type="GradientTexture1D" id="Palette_barracks"]
 resource_name = "Barracks"
@@ -192,7 +195,7 @@ portrait_gradient = SubResource("Palette_barracks")
 
 [sub_resource type="Gradient" id="Gradient_molting"]
 offsets = PackedFloat32Array(0, 0.5, 1)
-colors = PackedColorArray(0.2327, 0.0610, 0.2356, 1.0000, 0.7224, 0.1020, 0.6914, 1.0000, 0.9109, 0.6484, 0.8803, 1.0000)
+colors = PackedColorArray(0.2327, 0.061, 0.2356, 1, 0.7224, 0.102, 0.6914, 1, 0.9109, 0.6484, 0.8803, 1)
 
 [sub_resource type="GradientTexture1D" id="Palette_molting"]
 resource_name = "Molting hall"
@@ -209,7 +212,7 @@ portrait_gradient = SubResource("Palette_molting")
 
 [sub_resource type="Gradient" id="Gradient_aviary"]
 offsets = PackedFloat32Array(0, 0.5, 1)
-colors = PackedColorArray(0.0647, 0.1065, 0.1384, 1.0000, 0.1800, 0.4537, 0.7275, 1.0000, 0.7020, 0.7832, 0.8894, 1.0000)
+colors = PackedColorArray(0.0647, 0.1065, 0.1384, 1, 0.18, 0.4537, 0.7275, 1, 0.702, 0.7832, 0.8894, 1)
 
 [sub_resource type="GradientTexture1D" id="Palette_aviary"]
 resource_name = "Aviary"
@@ -259,7 +262,7 @@ portrait_gradient = SubResource("Palette_reliquary")
 
 [sub_resource type="Gradient" id="Gradient_inner_gatekeeper"]
 offsets = PackedFloat32Array(0, 0.5, 1)
-colors = PackedColorArray(0.2012, 0.1442, 0.0943, 1.0000, 0.6701, 0.4572, 0.2138, 1.0000, 0.9335, 0.8777, 0.7940, 1.0000)
+colors = PackedColorArray(0.2012, 0.1442, 0.0943, 1, 0.6701, 0.4572, 0.2138, 1, 0.9335, 0.8777, 0.794, 1)
 
 [sub_resource type="GradientTexture1D" id="Palette_inner_gatekeeper"]
 resource_name = "Inner gatekeeper"
@@ -293,7 +296,7 @@ portrait_gradient = SubResource("Palette_spire")
 
 [sub_resource type="Gradient" id="Gradient_underkeep"]
 offsets = PackedFloat32Array(0, 0.5, 1)
-colors = PackedColorArray(0.1588, 0.0677, 0.1652, 1, 0.8393, 0.1911, 0.6732, 1, 0.9230, 0.7147, 0.8980, 1)
+colors = PackedColorArray(0.1588, 0.0677, 0.1652, 1, 0.8393, 0.1911, 0.6732, 1, 0.923, 0.7147, 0.898, 1)
 
 [sub_resource type="GradientTexture1D" id="Palette_underkeep"]
 resource_name = "Underkeep"
@@ -327,7 +330,7 @@ portrait_gradient = SubResource("Palette_rookery")
 
 [sub_resource type="Gradient" id="Gradient_parade"]
 offsets = PackedFloat32Array(0, 0.5, 1)
-colors = PackedColorArray(0.1863, 0.0795, 0.1740, 1, 0.6551, 0.3195, 0.7859, 1, 0.8461, 0.7481, 0.9579, 1)
+colors = PackedColorArray(0.1863, 0.0795, 0.174, 1, 0.6551, 0.3195, 0.7859, 1, 0.8461, 0.7481, 0.9579, 1)
 
 [sub_resource type="GradientTexture1D" id="Palette_parade"]
 resource_name = "Parade ground"
@@ -343,7 +346,7 @@ portrait_gradient = SubResource("Palette_parade")
 
 [sub_resource type="Gradient" id="Gradient_hatchery"]
 offsets = PackedFloat32Array(0, 0.5, 1)
-colors = PackedColorArray(0.1835, 0.0604, 0.1989, 1, 0.7650, 0.1521, 0.7198, 1, 0.9131, 0.6740, 0.9520, 1)
+colors = PackedColorArray(0.1835, 0.0604, 0.1989, 1, 0.765, 0.1521, 0.7198, 1, 0.9131, 0.674, 0.952, 1)
 
 [sub_resource type="GradientTexture1D" id="Palette_hatchery"]
 resource_name = "Hatchery"
@@ -360,7 +363,7 @@ portrait_gradient = SubResource("Palette_hatchery")
 
 [sub_resource type="Gradient" id="Gradient_citadel_streets"]
 offsets = PackedFloat32Array(0, 0.5, 1)
-colors = PackedColorArray(0.1496, 0.0618, 0.0691, 1.0000, 0.8495, 0.1840, 0.1951, 1.0000, 0.9462, 0.6660, 0.6513, 1.0000)
+colors = PackedColorArray(0.1496, 0.0618, 0.0691, 1, 0.8495, 0.184, 0.1951, 1, 0.9462, 0.666, 0.6513, 1)
 
 [sub_resource type="GradientTexture1D" id="Palette_citadel_streets"]
 resource_name = "Citadel streets"
@@ -369,6 +372,7 @@ gradient = SubResource("Gradient_citadel_streets")
 [sub_resource type="Resource" id="Encounter_citadel_streets"]
 script = ExtResource("3")
 title = "Citadel streets"
+enemies = Array[ExtResource("2")]([ExtResource("6"), ExtResource("5"), ExtResource("4"), ExtResource("5"), ExtResource("6")])
 random_enemy_count = 5
 map_stage = 11
 next_lanes = Array[int]([0])
@@ -393,7 +397,7 @@ portrait_gradient = SubResource("Palette_well")
 
 [sub_resource type="Gradient" id="Gradient_citadel_lord"]
 offsets = PackedFloat32Array(0, 0.5, 1)
-colors = PackedColorArray(0.0754, 0.0566, 0.1467, 1, 0.1881, 0.2531, 0.7470, 1, 0.8017, 0.7628, 0.9625, 1)
+colors = PackedColorArray(0.0754, 0.0566, 0.1467, 1, 0.1881, 0.2531, 0.747, 1, 0.8017, 0.7628, 0.9625, 1)
 
 [sub_resource type="GradientTexture1D" id="Palette_citadel_lord"]
 resource_name = "Citadel lord"
@@ -410,7 +414,7 @@ portrait_gradient = SubResource("Palette_citadel_lord")
 
 [sub_resource type="Gradient" id="Gradient_darius"]
 offsets = PackedFloat32Array(0, 0.5, 1)
-colors = PackedColorArray(0.1440, 0.0598, 0.1423, 1, 0.6898, 0.1384, 0.6979, 1, 0.9177, 0.7006, 0.8588, 1)
+colors = PackedColorArray(0.144, 0.0598, 0.1423, 1, 0.6898, 0.1384, 0.6979, 1, 0.9177, 0.7006, 0.8588, 1)
 
 [sub_resource type="GradientTexture1D" id="Palette_darius"]
 resource_name = "Darius"
@@ -419,10 +423,40 @@ gradient = SubResource("Gradient_darius")
 [sub_resource type="Resource" id="Encounter_darius"]
 script = ExtResource("3")
 title = "Darius"
-enemies = Array[ExtResource("2")]([ExtResource("7"), ExtResource("19"), ExtResource("11")])
+enemies = Array[ExtResource("2")]([ExtResource("18"), ExtResource("11"), ExtResource("19"), ExtResource("7"), ExtResource("16")])
 map_stage = 13
 is_boss = true
 portrait_gradient = SubResource("Palette_darius")
+
+[sub_resource type="Resource" id="Unit_test_10"]
+script = ExtResource("2")
+title = "Test 10/10"
+attack = 10
+hp = 10
+
+[sub_resource type="Resource" id="Unit_test_20"]
+script = ExtResource("2")
+title = "Test 20/20"
+attack = 20
+hp = 20
+
+[sub_resource type="Resource" id="Unit_test_30"]
+script = ExtResource("2")
+title = "Test 30/30"
+attack = 30
+hp = 30
+
+[sub_resource type="Resource" id="Unit_test_40"]
+script = ExtResource("2")
+title = "Test 40/40"
+attack = 40
+hp = 40
+
+[sub_resource type="Resource" id="Unit_test_50"]
+script = ExtResource("2")
+title = "Test 50/50"
+attack = 50
+hp = 50
 
 [node name="GameLoop" type="Control" unique_id=673801680]
 layout_mode = 3
@@ -436,6 +470,7 @@ theme = SubResource("Theme_prototype")
 script = ExtResource("1")
 enemy_pool = Array[ExtResource("2")]([ExtResource("4"), ExtResource("13"), ExtResource("14"), ExtResource("15"), ExtResource("16"), ExtResource("17"), ExtResource("5"), ExtResource("6"), ExtResource("18")])
 encounters = Array[ExtResource("3")]([SubResource("Encounter_streets"), SubResource("Encounter_aqueduct"), SubResource("Encounter_burial"), SubResource("Encounter_cistern"), SubResource("Encounter_market"), SubResource("Encounter_ossuary"), SubResource("Encounter_gatekeeper"), SubResource("Encounter_inner_streets"), SubResource("Encounter_roofs"), SubResource("Encounter_barracks"), SubResource("Encounter_molting"), SubResource("Encounter_aviary"), SubResource("Encounter_procession"), SubResource("Encounter_reliquary"), SubResource("Encounter_inner_gatekeeper"), SubResource("Encounter_spire"), SubResource("Encounter_underkeep"), SubResource("Encounter_rookery"), SubResource("Encounter_parade"), SubResource("Encounter_hatchery"), SubResource("Encounter_citadel_streets"), SubResource("Encounter_well"), SubResource("Encounter_citadel_lord"), SubResource("Encounter_darius")])
+test_units = Array[ExtResource("2")]([SubResource("Unit_test_10"), SubResource("Unit_test_20"), SubResource("Unit_test_30"), SubResource("Unit_test_40"), SubResource("Unit_test_50")])
 
 [node name="Background" type="ColorRect" parent="." unique_id=1569488896]
 layout_mode = 1
@@ -460,6 +495,18 @@ mouse_filter = 2
 expand_mode = 1
 stretch_mode = 6
 
+[node name="Vignette" type="TextureRect" parent="MapBackground"]
+self_modulate = Color(1, 1, 1, 0.65)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("vignette")
+expand_mode = 1
+
 [node name="Screen" type="MarginContainer" parent="." unique_id=393589981]
 layout_mode = 1
 anchors_preset = 15
@@ -475,7 +522,7 @@ theme_override_constants/margin_bottom = 36
 
 [node name="World" type="Node2D" parent="." unique_id=694404281]
 
-[node name="StoryBox" parent="." instance=ExtResource("20")]
+[node name="StoryBox" parent="." unique_id=921164316 instance=ExtResource("20")]
 
 [node name="UI" type="CanvasLayer" parent="." unique_id=1743936898]
 process_mode = 3
@@ -487,7 +534,6 @@ visible = false
 [node name="SettingsMenu" parent="UI" unique_id=998826757 instance=ExtResource("10")]
 visible = false
 
-[connection signal="credits_menu_requested" from="UI/PauseMenu" to="UI" method="_on_pause_menu_credits_menu_requested"]
+[connection signal="restart_requested" from="UI" to="." method="_restart_run"]
 [connection signal="restart_requested" from="UI/PauseMenu" to="UI" method="_on_pause_menu_restart_requested"]
 [connection signal="settings_menu_requested" from="UI/PauseMenu" to="UI" method="_on_pause_menu_settings_menu_requested"]
-[connection signal="restart_requested" from="UI" to="." method="_restart_run"]

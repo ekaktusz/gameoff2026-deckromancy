@@ -42,11 +42,6 @@ func go_back() -> void:
 		menu_stack.back().show()
 
 
-func _on_pause_menu_credits_menu_requested() -> void:
-	# @todo: Implement credits
-	pass
-
-
 func _on_pause_menu_settings_menu_requested() -> void:
 	open_menu(settings_menu)
 

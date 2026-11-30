@@ -12,7 +12,12 @@ enum Ability {
 	SWAP_GROWTH,
 	HOLD_GROWTH,
 	SHIFT_LEFT,
-	ANCHORED
+	ANCHORED,
+	SHIFT_TO_STRONGEST,
+	SHIFT_TO_MIGHTIEST,
+	SOAK_DAMAGE,
+	TEAM_HP,
+	EXTRA_STRIKES,
 }
 
 const FACTION_NAMES := {
@@ -30,6 +35,11 @@ const ABILITY_DESCRIPTIONS := {
 	Ability.HOLD_GROWTH: "+1/+1 each round it stays put",
 	Ability.SHIFT_LEFT: "Shifts left at the start of each round",
 	Ability.ANCHORED: "Stays in its slot until it dies",
+	Ability.SHIFT_TO_STRONGEST: "Shifts in front of the foe with the most HP",
+	Ability.SHIFT_TO_MIGHTIEST: "Shifts in front of the foe with most attack",
+	Ability.SOAK_DAMAGE: "When alive, soaks up all incoming damage",
+	Ability.TEAM_HP: "Gives its allies +3 HP each round",
+	Ability.EXTRA_STRIKES: "Strikes once more for each MARK on it",
 }
 
 @export var title: String

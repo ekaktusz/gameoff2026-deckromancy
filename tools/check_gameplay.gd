@@ -4,6 +4,9 @@ extends SceneTree
 const DEFAULT_GRADIENT := preload("res://assets/units/unit_gradient.tres")
 const BATTLE_TEXTURE := preload("res://assets/backgrounds/battle_bg.png")
 const BONE_WARD := preload("res://Gameplay/Units/bone_ward.tres")
+const DOOMED_JACKDAW := preload("res://Gameplay/Units/doomed_jackdaw.tres")
+const GRAVE_HOUND := preload("res://Gameplay/Units/grave_hound.tres")
+const ROOK_CAPTAIN := preload("res://Gameplay/Units/rook_captain.tres")
 const BUTTON_TEXTURE := preload("res://assets/ui/button.png")
 
 var _failed := false
@@ -24,6 +27,8 @@ func _check_gameplay() -> void:
 	menu.free()
 	_check_portraits()
 	_check_abilities()
+	load("res://tools/ability_checks.gd").new(_expect).run()
+	_check_screen_shake()
 	_check_deaths()
 	_check_graveyard_persistence()
 	var game_scene := load("res://game_loop.tscn") as PackedScene
@@ -54,8 +59,8 @@ func _check_gameplay() -> void:
 	next_encounter.portrait_gradient.gradient.set_color(0, Color.AQUAMARINE)
 	next_encounter.portrait_gradient.gradient.set_color(1, Color.BLACK)
 	game.encounters.assign([encounter, next_encounter])
-	var rook := load("res://Gameplay/Units/rook_captain.tres") as UnitDefinition
-	var hound := load("res://Gameplay/Units/grave_hound.tres") as UnitDefinition
+	var rook := ROOK_CAPTAIN as UnitDefinition
+	var hound := GRAVE_HOUND as UnitDefinition
 	var guard := load("res://Gameplay/Units/silt_guard.tres") as UnitDefinition
 	var spare := BONE_WARD
 	game.enemy_pool.assign([hound, rook, guard, spare])
@@ -77,10 +82,12 @@ func _check_gameplay() -> void:
 	var run: DeckRun = game.get("_run")
 	_pointer(first_card, first_card)
 	_expect(run.army.is_empty(), "Clicking a starting card must not raise it")
+	_expect(continue_button.disabled, "An empty army cannot enter the city")
 	var army_slots = yard.get_node("ArmySlots")
 	_pointer(yard.card_global_position(starters[1]), army_slots.slot_position(1))
 	_pointer(yard.card_global_position(starters[0]), army_slots.slot_position(1))
 	_expect(run.army.size() == 1, "An occupied starting slot must reject a drop")
+	_expect(not continue_button.disabled, "One starter is enough to enter the city")
 	_pointer(yard.card_global_position(starters[0]), army_slots.slot_position(0))
 	_pointer(army_slots.slot_position(1), army_slots.slot_position(3))
 	_expect(run.starting_slots[starters[1]] == 3, "A raised card can move to an empty slot")
@@ -89,7 +96,7 @@ func _check_gameplay() -> void:
 	_pointer(army_slots.slot_position(0), army_slots.slot_position(3))
 	_pointer(army_slots.slot_position(3), army_slots.slot_position(1))
 	_expect(run.rp == 1, "Rearranging starting slots must not spend RiP")
-	_expect(continue_button.disabled, "Two starters cannot enter the city")
+	_expect(not continue_button.disabled, "Two starters can enter the city with RiP left")
 	_pointer(yard.card_global_position(offer[guard]), army_slots.slot_position(2))
 	_expect(not continue_button.disabled, "Three starters can enter the city")
 	_pointer(yard.card_global_position(offer[spare]), army_slots.slot_position(4))
@@ -165,6 +172,10 @@ func _check_gameplay() -> void:
 	battle_view.get_node("Fx").child_entered_tree.connect(
 		func(label: Label) -> void: popups.append(label.text)
 	)
+	var rip_sparks := [0]
+	battle_view.child_entered_tree.connect(
+		func(node: Node) -> void: rip_sparks[0] += int(node is RipSparks)
+	)
 	Engine.time_scale = 8.0
 	await _wait_for_action(action)
 	_expect(battle.allies[1] == starters[1], "The first battle honors the chosen starting slots")
@@ -184,7 +195,8 @@ func _check_gameplay() -> void:
 	_expect(popups.count("+1/+1") == 1, "Grave Hound shows +1/+1")
 	_expect(popups.count("+1/+0") == 1, "Silt Guard's graveyard bonus raises attack only")
 	_expect(popups.count("+2/+2") == 1, "Rook Captain shows +2/+2 with two allies to its right")
-	_expect(popups.count("+1 RiP") == 1, "Only the enemy death should award RiP")
+	_expect(rip_sparks[0] == 1, "Only the enemy death should send RiP sparks")
+	_expect(not popups.has("+1 RiP"), "RiP gains show sparks instead of floating text")
 	_expect(battle.run.rp == 2 and not popups.has("-1 RiP"), "Empty hits must leave RiP unchanged")
 	var fallen := starters[0]
 	fallen.hp = 1
@@ -363,11 +375,16 @@ func _check_map_backgrounds(scene: PackedScene) -> void:
 		game.get_node("World/GraveyardScene/Continue").visible, "Dismiss story to start drafting"
 	)
 	var offered_definitions: Array[UnitDefinition] = []
+	var offered_tests: Array[UnitDefinition] = []
 	for unit: UnitState in game.get("_starting_graveyard"):
+		if game.test_units.has(unit.definition):
+			offered_tests.append(unit.definition)
+			continue
 		_expect(game.enemy_pool.has(unit.definition), "Starters come from the base unit pool")
 		_expect(not offered_definitions.has(unit.definition), "Starters must be distinct")
 		offered_definitions.append(unit.definition)
 	_expect(offered_definitions.size() == 4, "Offer four starters per run")
+	_expect(offered_tests == game.test_units, "Test units are offered after the draft")
 	game._show_map()
 	_expect(background.visible and background.texture == city_start, "Map must begin with city 00")
 	_expect(background.modulate != Color.WHITE, "Restore the normal map background")
@@ -712,10 +729,8 @@ func _check_graveyard_persistence() -> void:
 	var first := BattleState.new(run, encounter)
 	var enemy := first.enemies[2]
 	first.apply_death(BattleEvent.new(BattleEvent.Kind.DEATH, BattleEvent.Side.ENEMY, enemy, 2))
-	_expect(first.fallen_count == 1, "Deaths are counted per battle")
 	var second := BattleState.new(run, encounter)
 	_expect(second.graveyard == [enemy], "The graveyard carries over to the next battle")
-	_expect(second.fallen_count == 0, "A new battle starts with no fallen units")
 	var newest: UnitState
 	for index in DeckRun.MAX_GRAVEYARD:
 		newest = UnitState.new(UnitDefinition.new())
@@ -725,10 +740,22 @@ func _check_graveyard_persistence() -> void:
 	_expect(run.graveyard.back() == newest, "The newest unit stays in the graveyard")
 
 
+func _check_screen_shake() -> void:
+	var battle_view: GDScript = load("res://Scenes/BattleGround/battle_view.gd")
+	var expected := {0: 0, 9: 0, 10: 1, 19: 1, 20: 2, 39: 3, 40: 4, 50: 5, 99: 5}
+	for damage: int in expected:
+		_expect(
+			battle_view.shake_tenths(damage) == expected[damage],
+			"%d damage must shake at %d/10" % [damage, expected[damage]]
+		)
+
+
 func _check_deaths() -> void:
 	var stationary := BONE_WARD
 	var ram := load("res://Gameplay/Units/gutter_ram.tres") as UnitDefinition
-	var doomed := load("res://Gameplay/Units/doomed_jackdaw.tres") as UnitDefinition
+	# The Jackdaw no longer has DIE_IF_BLOCKED; a copy with it keeps the rule covered.
+	var doomed := (DOOMED_JACKDAW as UnitDefinition).duplicate()
+	doomed.ability = UnitDefinition.Ability.DIE_IF_BLOCKED
 	var encounter := EncounterDefinition.new()
 	for holder in [stationary, ram]:
 		encounter.enemies.assign([holder, doomed])

@@ -9,5 +9,6 @@ script = ExtResource("1")
 title = "Inner Gatekeeper"
 attack = 16
 hp = 26
+ability = 11
 portrait = ExtResource("2")
 mark_overlay = ExtResource("3")

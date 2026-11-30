@@ -34,6 +34,7 @@ var _cards: Dictionary = {}
 
 func _ready() -> void:
 	_background.visible = show_background
+	_army_slots.card_scale = card_scale
 	if show_background:
 		var title: Label = $Title
 		title.position = Vector2(1312, 838)
@@ -64,11 +65,11 @@ func display(run: DeckRun, dead: Array[UnitState], is_starting_yard: bool = fals
 	_army_label.visible = is_starting_yard
 	_army_slots.visible = is_starting_yard
 	_continue_button.visible = is_starting_yard
-	_continue_button.disabled = run.army.size() != DeckRun.STARTING_ARMY_SIZE
+	_continue_button.disabled = run.army.is_empty()
 
 	var targets := {}
 	for index in dead.size():
-		targets[dead[index]] = grid_origin + _cell(index)
+		targets[dead[index]] = _grid_origin(dead.size(), is_starting_yard) + _cell(index)
 	if is_starting_yard:
 		for unit in run.army:
 			targets[unit] = to_local(_army_slots.slot_position(run.starting_slots[unit]))
@@ -83,11 +84,13 @@ func display(run: DeckRun, dead: Array[UnitState], is_starting_yard: bool = fals
 	for unit: UnitState in targets:
 		var for_revival := dead.has(unit)
 		var target := to_global(targets[unit])
+		var in_slot := is_starting_yard and not for_revival
+		var rest_scale := _army_slots.card_base_scale() if in_slot else Vector2.ONE * card_scale
 		var card: Card2D = _cards.get(unit)
 		if card == null:
 			card = CARD_SCENE.instantiate() as Card2D
 			_card_layer.add_child(card)
-			card.base_scale = Vector2.ONE * card_scale
+			card.base_scale = rest_scale
 			card.global_position = target
 			card.dragged.connect(func(point: Vector2) -> void: unit_dragged.emit(unit, point))
 			card.dropped.connect(func(point: Vector2) -> void: unit_dropped.emit(unit, point))
@@ -97,8 +100,11 @@ func display(run: DeckRun, dead: Array[UnitState], is_starting_yard: bool = fals
 		elif is_starting_yard:
 			# ponytail: Snap to slots so a card can be dragged again immediately.
 			card.global_position = target
+			if card.base_scale != rest_scale:
+				card.base_scale = rest_scale
 		elif not card.global_position.is_equal_approx(target):
 			card.move_to(target, MOVE_TIME)
+		card.slotted = in_slot
 		card.display(unit, Card2D.Look.DEAD if for_revival else Card2D.Look.ALLY, for_revival)
 		var can_drag := run.can_raise() if for_revival else is_starting_yard
 		card.draggable = interactions_enabled and can_drag
@@ -118,9 +124,27 @@ func restore_drag_position(unit: UnitState) -> void:
 		card.restore_drag_position()
 
 
+## Lifts a multi-row starting offer by half a row per extra row so it stays clear
+## of the army slots below.
+func _grid_origin(count: int, is_starting_yard: bool) -> Vector2:
+	var rows := ceili(float(count) / maxi(1, grid_columns))
+	if not is_starting_yard or rows <= 1:
+		return grid_origin
+	return grid_origin - Vector2(0, cell_size.y * (rows - 1) / 2.0)
+
+
 func _cell(index: int) -> Vector2:
 	var columns := maxi(1, grid_columns)
 	return Vector2(cell_size.x * (index % columns), cell_size.y * floori(float(index) / columns))
+
+
+## The spent RiP flies from the counter into the newest MARK of a raised starter.
+func play_raise_sparks(unit: UnitState) -> void:
+	var card: Card2D = _cards.get(unit)
+	if card == null:
+		return
+	var rip_centre := _rip.global_position + _rip.size / 2
+	card.receive_mark_sparks(self, rip_centre, _rip.get_theme_color("font_color"), 0.6)
 
 
 func army_slot_at(point: Vector2) -> int:

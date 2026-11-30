@@ -9,5 +9,6 @@ script = ExtResource("1")
 title = "Citadel Lord"
 attack = 18
 hp = 34
+ability = 12
 portrait = ExtResource("2")
 mark_overlay = ExtResource("3")
