@@ -4,7 +4,7 @@ extends RefCounted
 const MAX_UNITS := 5
 const STARTING_ARMY_SIZE := 3
 const STARTING_RP := 3
-const MAX_RP := 5
+const STARTING_RP_CAPACITY := 5
 const MAX_GRAVEYARD := 9
 
 var army: Array[UnitState] = []
@@ -12,6 +12,12 @@ var army: Array[UnitState] = []
 var graveyard: Array[UnitState] = []
 var starting_slots: Dictionary[UnitState, int] = {}
 var rp: int = STARTING_RP
+var max_rp: int:
+	get:
+		var capacity := STARTING_RP_CAPACITY
+		for encounter in cleared_encounters:
+			capacity += int(encounter.grants_rip_slot)
+		return capacity
 var cleared_encounters: Array[EncounterDefinition] = []
 var defeated: bool = false
 var battle_tips_open := true
@@ -63,7 +69,7 @@ func bury(unit: UnitState) -> void:
 
 func add_rp(amount: int) -> int:
 	var before := rp
-	rp = clampi(rp + amount, 0, MAX_RP)
+	rp = clampi(rp + amount, 0, max_rp)
 	return rp - before
 
 

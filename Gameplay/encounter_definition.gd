@@ -10,6 +10,7 @@ extends Resource
 @export var map_stage: int = 0
 @export_range(-1, 1) var map_lane: int = 0
 @export var is_boss: bool = false
+@export var grants_rip_slot := false
 ## Lanes on the next stage that can be reached after clearing this encounter.
 ## Keep this as an Array[int] so the links survive the Web export.
 @export var next_lanes: Array[int] = []

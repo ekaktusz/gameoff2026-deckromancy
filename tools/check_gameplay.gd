@@ -509,6 +509,8 @@ func _check_map_backgrounds(scene: PackedScene) -> void:
 		else:
 			_expect(button.size.is_equal_approx(regular_size), "Keep regular map buttons uniform")
 	var stage := 0
+	var run: DeckRun = game.get("_run")
+	_expect(run.max_rp == 5, "Start with five RiP slots")
 	var boss_openings := [
 		"I knew I was on", "I kept pushing", "I knew I was getting", "I was exhausted"
 	]
@@ -521,6 +523,8 @@ func _check_map_backgrounds(scene: PackedScene) -> void:
 	for encounter: EncounterDefinition in game.encounters:
 		stage += int(encounter.is_boss)
 		game._on_battle_finished(true, encounter)
+		_expect(run.max_rp == 5 + mini(stage, 3), "Gain a slot after each gatekeeper win")
+		_expect(run.rp == DeckRun.STARTING_RP, "New RiP slots start empty")
 		if encounter == game.encounters[1]:
 			await process_frame
 			var updated_graph := game.get_node("Screen/MapScene/Graph") as Control
@@ -543,6 +547,10 @@ func _check_map_backgrounds(scene: PackedScene) -> void:
 			await _dismiss_story(game)
 			_expect(not voice.playing, "Stop boss narration after fading")
 	_expect(stage == 4, "Darius must unlock city 04")
+	var army := game.get_node("Screen/MapScene/Army") as Label
+	_expect(army.text.contains("3/8 RiP"), "Show the upgraded RiP capacity on the map")
+	run.add_rp(100)
+	_expect(run.rp == 8, "Allow RiP gains up to the upgraded capacity")
 	game.get_node("Screen/MapScene").retry_requested.emit()
 	var previous_run: DeckRun = game.get("_run")
 	previous_run.rp = 0
@@ -555,6 +563,7 @@ func _check_map_backgrounds(scene: PackedScene) -> void:
 		not paused and restarted_run != previous_run and restarted_run.rp == DeckRun.STARTING_RP,
 		"Options restarts the run and unpauses the game"
 	)
+	_expect(restarted_run.max_rp == 5, "Restart with the original RiP capacity")
 	_expect(_story_text(game).begins_with("I got some"), "Restart from the cemetery")
 	await _dismiss_story(game)
 	await _dismiss_story(game)

@@ -131,7 +131,7 @@ func _refresh() -> void:
 
 
 func _refresh_rip() -> void:
-	_rip.text = "RiP  %d/%d" % [_battle.run.rp, DeckRun.MAX_RP]
+	_rip.text = "RiP  %d/%d" % [_battle.run.rp, _battle.run.max_rp]
 
 
 ## Snaps every card to the battle state: adds missing cards, frees cards of
