@@ -57,7 +57,7 @@ func _start_run() -> void:
 	_story.dismissed.connect(
 		graveyard.display.bind(_run, _starting_graveyard, true), CONNECT_ONE_SHOT
 	)
-	_story.display(STORY_BOX.CEMETERY, graveyard.get_node("Background"))
+	_story.display(STORY_BOX.CEMETERY, graveyard.get_node("Background"), STORY_BOX.CEMETERY_VOICE)
 
 
 func _on_starting_unit_dropped(unit: UnitState, point: Vector2, graveyard: GraveyardView) -> void:
@@ -101,7 +101,7 @@ func _show_city_story(stage: int, copy: String, next: Callable) -> void:
 	_set_city_background(stage)
 	_map_background.show()
 	_story.dismissed.connect(next, CONNECT_ONE_SHOT)
-	_story.display(copy, _map_background)
+	_story.display(copy, _map_background, STORY_BOX.CITY_VOICE[stage])
 
 
 func _show_map() -> void:
@@ -136,7 +136,7 @@ func _start_battle(encounter: EncounterDefinition) -> void:
 		_story.dismissed.connect(
 			func() -> void: battle_view.process_mode = Node.PROCESS_MODE_INHERIT, CONNECT_ONE_SHOT
 		)
-		_story.display(STORY_BOX.FIRST_FIGHT, null, true)
+		_story.display(STORY_BOX.FIRST_FIGHT, null, null, true)
 
 
 func _on_battle_finished(won: bool, encounter: EncounterDefinition) -> void:
