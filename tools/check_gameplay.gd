@@ -67,8 +67,8 @@ func _check_gameplay() -> void:
 	root.add_child(game)
 	root.get_node("MusicPlayer/AudioStreamPlayer").stop()
 	await process_frame
-	_dismiss_story(game)
-	_dismiss_story(game)
+	await _dismiss_story(game)
+	await _dismiss_story(game)
 	var yard = game.get_node("World/GraveyardScene")
 	_check_button_art(game)
 	var offer: Dictionary[UnitDefinition, UnitState] = {}
@@ -118,6 +118,8 @@ func _check_gameplay() -> void:
 	button.pressed.emit()
 	_expect(not game.get_node("MapBackground").visible, "Map background must hide in battle")
 	_expect(_story_text(game).begins_with("Every creature"), "Show the first fight tutorial")
+	var tutorial_voice := game.get_node("StoryBox/Voice") as AudioStreamPlayer
+	_expect(not tutorial_voice.playing, "Tutorial has no voice recording")
 	var battle_view: Node = game.get_node("World/BattleGround")
 	_check_button_art(battle_view)
 	var battle: BattleState = battle_view.get("_battle")
@@ -153,7 +155,7 @@ func _check_gameplay() -> void:
 		battle.round_number == 0 and game.get_node("StoryBox").visible,
 		"A click behind the tutorial cannot start combat or dismiss the story"
 	)
-	_dismiss_story(game)
+	await _dismiss_story(game)
 	_expect(battle_view.can_process(), "Restore battle input after dismissing")
 	_expect(battle_art.self_modulate == battle_tint, "Keep the same battle tint after dismissing")
 	var recruit := battle.enemies[1]
@@ -243,7 +245,7 @@ func _check_next_battle(game: Node, view: Node, recruit: UnitState) -> void:
 	_pointer(yard.card_global_position(recruit), slots.slot_position(3))
 	await _wait_for_action(action)
 	action.pressed.emit()
-	_dismiss_story(game)
+	await _dismiss_story(game)
 	var previews := game.get_node("Screen/MapScene/ArmyCards")
 	var preview := previews.get_child(previews.get_child_count() - 1).get_child(0)
 	_expect(_card_gradient(preview) == recruit.portrait_gradient, "Map shows the recruited palette")
@@ -316,9 +318,11 @@ func _check_stat_color(card: Node, expected: Color) -> void:
 
 
 func _check_map_backgrounds(scene: PackedScene) -> void:
+	var music := root.get_node("MusicPlayer/AudioStreamPlayer") as AudioStreamPlayer
+	var normal_music := music.volume_linear
 	var game = scene.instantiate()
 	root.add_child(game)
-	root.get_node("MusicPlayer/AudioStreamPlayer").stop()
+	music.stop()
 	var ui := game.get_node("UI")
 	var pause_menu := ui.get_node("PauseMenu")
 	ui.open_menu(pause_menu)
@@ -328,6 +332,30 @@ func _check_map_backgrounds(scene: PackedScene) -> void:
 	var settings := ui.get_node("SettingsMenu")
 	ui.open_menu(settings)
 	await process_frame
+	var voice_slider := settings.find_child("VoiceSlider") as HSlider
+	var voice_bus := AudioServer.get_bus_index("Voice")
+	_expect(AudioServer.get_bus_send(voice_bus) == &"Master", "Route Voice through Master")
+	_expect(
+		(
+			is_equal_approx(voice_slider.value, 0.5)
+			and is_equal_approx(AudioServer.get_bus_volume_db(voice_bus), linear_to_db(0.5))
+		),
+		"Start narration at half volume"
+	)
+	var music_bus := AudioServer.get_bus_index("Music")
+	var music_volume := AudioServer.get_bus_volume_db(music_bus)
+	voice_slider.value = 0.0
+	_expect(AudioServer.is_bus_mute(voice_bus), "Mute narration independently")
+	voice_slider.value = 0.4
+	_expect(not AudioServer.is_bus_mute(voice_bus), "Restore narration from mute")
+	_expect(
+		(
+			is_equal_approx(AudioServer.get_bus_volume_db(voice_bus), linear_to_db(0.4))
+			and AudioServer.get_bus_volume_db(music_bus) == music_volume
+		),
+		"Adjust narration without changing music"
+	)
+	voice_slider.value = 0.5
 	for slider: HSlider in settings.find_children("*", "HSlider", true, false):
 		_expect(slider.size.x >= 400.0 and slider.size.y >= 36.0, "Enlarge the volume sliders")
 	var back := settings.find_child("BackButton") as Button
@@ -341,6 +369,10 @@ func _check_map_backgrounds(scene: PackedScene) -> void:
 	_expect(background.modulate == Color.WHITE, "Show the intro at full brightness")
 	var intro := _story_text(game)
 	_expect(intro.begins_with("This City"), "Show intro after Start")
+	var voice := game.get_node("StoryBox/Voice") as AudioStreamPlayer
+	_expect(voice.bus == &"Voice", "Play narration on the Voice bus")
+	_check_story_voice(voice, "01_intro.ogg")
+	_expect(is_equal_approx(music.volume_linear, normal_music * 0.25), "Duck music to 25%")
 	var copy := game.get_node("StoryBox/Margin/Panel/Content/Copy") as RichTextLabel
 	_expect(copy.size.y >= copy.get_content_height(), "Fit the full intro into the story box")
 	var panel := game.get_node("StoryBox/Margin/Panel") as Control
@@ -350,8 +382,9 @@ func _check_map_backgrounds(scene: PackedScene) -> void:
 	var centre := root.get_visible_rect().get_center()
 	_pointer(centre, centre)
 	_expect(_story_text(game) == intro, "A single click cannot dismiss story")
-	_dismiss_story(game)
+	await _dismiss_story(game)
 	_expect(_story_text(game).begins_with("I got some"), "Show the cemetery story next")
+	_check_story_voice(voice, "02_cemetery.ogg")
 	_expect(
 		_story_text(game).contains("RESURRECTION POINTS (RiP)"), "Show resurrection instructions"
 	)
@@ -369,7 +402,9 @@ func _check_map_backgrounds(scene: PackedScene) -> void:
 		"Graveyard art fills the view"
 	)
 	_expect(not game.get_node("World/GraveyardScene/Continue").visible, "Story comes before draft")
-	_dismiss_story(game)
+	await _dismiss_story(game)
+	_expect(not voice.playing, "Stop the cemetery voice after fading")
+	_expect(is_equal_approx(music.volume_linear, normal_music), "Restore music after the story")
 	_expect(yard_art.modulate != Color.WHITE, "Restore the shared dimming for both cemetery layers")
 	_expect(
 		game.get_node("World/GraveyardScene/Continue").visible, "Dismiss story to start drafting"
@@ -399,6 +434,12 @@ func _check_map_backgrounds(scene: PackedScene) -> void:
 	var boss_openings := [
 		"I knew I was on", "I kept pushing", "I knew I was getting", "I was exhausted"
 	]
+	var boss_voices := [
+		"04_after_first_miniboss.ogg",
+		"05_after_second_miniboss.ogg",
+		"06_after_third_miniboss.ogg",
+		"07_after_final_boss.ogg",
+	]
 	for encounter: EncounterDefinition in game.encounters:
 		stage += int(encounter.is_boss)
 		game._on_battle_finished(true, encounter)
@@ -406,12 +447,14 @@ func _check_map_backgrounds(scene: PackedScene) -> void:
 		_expect(background.texture == texture, "Wrong map background after %s" % encounter.title)
 		_expect(game.get_node("StoryBox").visible == encounter.is_boss, "Story follows each boss")
 		if encounter.is_boss:
+			_check_story_voice(voice, boss_voices[stage - 1])
 			_expect(background.modulate == Color.WHITE, "Show boss stories at full brightness")
 			_expect(_story_text(game).begins_with(boss_openings[stage - 1]), "Match boss story")
 			_expect(
 				not game.has_node("Screen/MapScene"), "Show victory art before returning to map"
 			)
-			_dismiss_story(game)
+			await _dismiss_story(game)
+			_expect(not voice.playing, "Stop boss narration after fading")
 	_expect(stage == 4, "Darius must unlock city 04")
 	game.get_node("Screen/MapScene").retry_requested.emit()
 	var previous_run: DeckRun = game.get("_run")
@@ -426,11 +469,18 @@ func _check_map_backgrounds(scene: PackedScene) -> void:
 		"Options restarts the run and unpauses the game"
 	)
 	_expect(_story_text(game).begins_with("I got some"), "Restart from the cemetery")
-	_dismiss_story(game)
+	await _dismiss_story(game)
 	game._show_map()
 	_expect(background.texture == city_start, "A new run must restore city 00")
 	root.remove_child(game)
 	game.queue_free()
+
+
+func _check_story_voice(voice: AudioStreamPlayer, file: String) -> void:
+	_expect(
+		voice.playing and voice.stream.resource_path == "res://assets/voice/" + file,
+		"Play the correct narration for %s" % file
+	)
 
 
 func _story_text(game: Node) -> String:
@@ -439,10 +489,16 @@ func _story_text(game: Node) -> String:
 
 
 func _dismiss_story(game: Node) -> void:
-	var story := game.get_node("StoryBox") as Control
+	var story := game.get_node("StoryBox")
 	_expect(story.visible, "Expected a story to dismiss")
+	var voice := story.get_node("Voice") as AudioStreamPlayer
+	var panel := story.get_node("Margin/Panel") as Control
+	var was_playing := voice.playing
 	var centre := root.get_visible_rect().get_center()
 	_pointer(centre, centre, true)
+	if was_playing:
+		_expect(voice.playing and not panel.visible, "Hide the story while its voice fades")
+		await story.dismissed
 
 
 func _check_encounter_lineups(

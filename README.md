@@ -27,6 +27,7 @@ at the graveyard while iterating.
 | City map | `Scenes/Map/` |
 | Card artwork, unit portraits, city backgrounds, UI font and music | `assets/cards/`, `assets/units/`, `assets/backgrounds/`, `assets/fonts/`, `assets/music/` |
 | Sound effects (generated: hit, empty hit, shift, hover, select, RiP gain/loss) | `assets/sfx/`, regenerate with `python3 tools/generate_hit_sfx.py` |
+| Story narration | `assets/voice/`, **Voice** in Volume Settings |
 
 Edit **Enemy Pool** and **Encounters** on the GameLoop node in the inspector.
 The pool also supplies the random starting cards. Each encounter supports up to

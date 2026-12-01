@@ -40,16 +40,29 @@ const AFTER_BOSS := [
 		+ "use anymore. Peace was restored and the City grew greener one last time."
 	),
 ]
+const CITY_VOICE := [
+	preload("res://assets/voice/01_intro.ogg"),
+	preload("res://assets/voice/04_after_first_miniboss.ogg"),
+	preload("res://assets/voice/05_after_second_miniboss.ogg"),
+	preload("res://assets/voice/06_after_third_miniboss.ogg"),
+	preload("res://assets/voice/07_after_final_boss.ogg"),
+]
+const CEMETERY_VOICE := preload("res://assets/voice/02_cemetery.ogg")
+const VOICE_FADE_TIME := 0.12
 
 var _backdrop: CanvasItem
 var _backdrop_modulate: Color
+var _fade: Tween
 
 @onready var _margin: MarginContainer = $Margin
 @onready var _panel: PanelContainer = $Margin/Panel
 @onready var _copy: RichTextLabel = $Margin/Panel/Content/Copy
+@onready var _voice: AudioStreamPlayer = $Voice
 
 
-func display(text: String, backdrop: CanvasItem, centered: bool = false) -> void:
+func display(
+	text: String, backdrop: CanvasItem, voice: AudioStream = null, centered: bool = false
+) -> void:
 	var mark_tag := "[color=#%s]" % Card2D.MARK_COLOR.to_html(false)
 	_copy.text = text.replace("[mark]", mark_tag).replace("[/mark]", "[/color]")
 	_margin.add_theme_constant_override("margin_left", 0 if centered else 40)
@@ -62,20 +75,49 @@ func display(text: String, backdrop: CanvasItem, centered: bool = false) -> void
 		_backdrop_modulate = _backdrop.modulate
 		_backdrop.modulate = Color.WHITE
 	show()
+	_panel.show()
 	grab_focus()
+	MusicPlayer.set_story_ducked(true)
+	_voice.stop()
+	_voice.stream = voice
+	_voice.volume_linear = 1.0
+	if voice != null:
+		_voice.play()
 
 
 func close() -> void:
+	if _fade != null:
+		_fade.kill()
+		_fade = null
+	_voice.stop()
+	MusicPlayer.set_story_ducked(false)
 	if is_instance_valid(_backdrop):
 		_backdrop.modulate = _backdrop_modulate
 	_backdrop = null
 	hide()
 
 
+func _exit_tree() -> void:
+	if visible and is_instance_valid(MusicPlayer):
+		MusicPlayer.set_story_ducked(false)
+
+
+func _finish_dismissal() -> void:
+	_fade = null
+	close()
+	dismissed.emit()
+
+
 func _gui_input(event: InputEvent) -> void:
 	var click := event as InputEventMouseButton
 	if click != null and click.button_index == MOUSE_BUTTON_LEFT and click.pressed:
 		accept_event()
-		if click.double_click:
-			close()
-			dismissed.emit()
+		if not click.double_click or _fade != null:
+			return
+		if not _voice.playing:
+			_finish_dismissal()
+			return
+		_panel.hide()
+		_fade = create_tween()
+		_fade.tween_property(_voice, "volume_linear", 0.0, VOICE_FADE_TIME)
+		_fade.tween_callback(_finish_dismissal)

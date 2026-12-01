@@ -71,3 +71,6 @@ theme_override_colors/font_color = Color(0.83, 0.73, 0.54, 1)
 theme_override_font_sizes/font_size = 20
 text = "Double-click to continue"
 horizontal_alignment = 1
+
+[node name="Voice" type="AudioStreamPlayer" parent="."]
+bus = &"Voice"
