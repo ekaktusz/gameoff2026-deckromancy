@@ -144,6 +144,7 @@ func play_raise_sparks(unit: UnitState) -> void:
 	if card == null:
 		return
 	var rip_centre := _rip.global_position + _rip.size / 2
+	card.hide_latest_mark()
 	card.receive_mark_sparks(self, rip_centre, _rip.get_theme_color("font_color"), 0.6)
 
 

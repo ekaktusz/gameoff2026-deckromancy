@@ -21,6 +21,7 @@ const CARD_SCENE := preload("res://Scenes/Card/card_2d.tscn")
 const ACTIVE_PATH := Color(0.84, 0.66, 0.41)
 const FUTURE_PATH := Color(0.27, 0.24, 0.21)
 const LANE_HEIGHT := 88.0
+@export var darius_button_material: ShaderMaterial
 
 var _route: Array[EncounterDefinition] = []
 var _available: Array[EncounterDefinition] = []
@@ -62,6 +63,17 @@ func display(
 		button.accessibility_name = encounter.title
 		button.disabled = not available.has(encounter)
 		_graph.add_child(button)
+		var is_darius := encounter.is_boss and encounter.title == "Darius"
+		if is_darius:
+			button.material = darius_button_material
+		elif encounter.is_boss:
+			var normal := button.get_theme_stylebox("normal")
+			var highlight := button.get_theme_stylebox("hover") as StyleBoxTexture
+			button.add_theme_stylebox_override("normal", highlight)
+			button.add_theme_stylebox_override("hover", normal)
+			var disabled := button.get_theme_stylebox("disabled").duplicate() as StyleBoxTexture
+			disabled.modulate_color *= highlight.modulate_color
+			button.add_theme_stylebox_override("disabled", disabled)
 		var title := Label.new()
 		title.name = "Title"
 		title.text = encounter.title
@@ -77,10 +89,10 @@ func display(
 		)
 		var lineup := run.enemy_lineup(encounter, enemy_pool)
 		button.tooltip_text = _enemy_types(lineup, encounter.is_boss)
-		if encounter.is_boss and not button.disabled:
-			color = Color(0.27, 0.11, 0.10)
+		if is_darius:
+			color = Color(0.78, 0.75, 0.72) if button.disabled else Color(1.0, 0.96, 0.9)
 		if _cleared.has(encounter):
-			color = Color(0.12, 0.26, 0.13)
+			color = Color(0.71, 0.89, 0.67) if is_darius else Color(0.12, 0.26, 0.13)
 			button.tooltip_text = "Cleared"
 		title.add_theme_color_override("font_color", color)
 		button.add_child(title)
@@ -129,6 +141,7 @@ func _layout_route() -> void:
 	if _stage_count == 0 or _graph.size.x <= 0:
 		return
 	var stage_width := _graph.size.x / _stage_count
+	var base_size := Vector2(minf(stage_width - 6.0, 220.0), 66.0)
 	for index in _route.size():
 		var encounter := _route[index]
 		var button: Button = _nodes[encounter]
@@ -136,7 +149,7 @@ func _layout_route() -> void:
 			(_stage(encounter, index) - 0.5) * stage_width,
 			_graph.size.y / 2.0 + encounter.map_lane * LANE_HEIGHT
 		)
-		button.size = Vector2(minf(stage_width - 6.0, 220.0), 66.0)
+		button.size = base_size
 		button.position = centre - button.size / 2.0
 	_graph.queue_redraw()
 

@@ -14,8 +14,7 @@ const EMPTY_HIT_SFX := preload("res://assets/sfx/empty_hit.tres")
 const RIP_GAIN_SFX := preload("res://assets/sfx/rip_gain.wav")
 const ALLY := BattleEvent.Side.ALLY
 const ENEMY := BattleEvent.Side.ENEMY
-## Multiplies the speed of every battle animation. Raise it to speed up playtests.
-const ANIM_SPEED := 1.0
+const FAST_FIGHT_SPEED := 3.0
 const SWAP_ARC := 70.0
 const DEAL_OFFSET := 760.0
 const DAMAGE_COLOR := Color(1, 0.86, 0.74)
@@ -245,6 +244,7 @@ func _on_graveyard_dropped(unit: UnitState, point: Vector2) -> void:
 
 	_busy = true
 	var card := _add_card(unit, ALLY, from)
+	card.hide_latest_mark()
 	card.scale = Vector2.ONE * _graveyard.card_scale
 	card.z_index = 10
 	_refresh()
@@ -484,7 +484,7 @@ func _look(side: int) -> Card2D.Look:
 
 
 func _t(seconds: float) -> float:
-	return seconds / ANIM_SPEED
+	return seconds / FAST_FIGHT_SPEED if GameEvents.fast_fight else seconds
 
 
 ## Awaits a tween, unless it already finished (awaiting a signal that will never

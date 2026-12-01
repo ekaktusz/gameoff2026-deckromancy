@@ -74,6 +74,7 @@ var base_scale: Vector2 = Vector2.ONE:
 		scale = value
 
 var _marks: int = 0
+var _mark_pending := false
 var _portrait_gradient: GradientTexture1D
 var _hovered: bool = false
 var _hover_tween: Tween
@@ -211,19 +212,38 @@ func _texture_bounds(texture: Texture2D) -> Rect2:
 
 
 func _draw_marks() -> void:
-	for mark in mini(_marks, UnitState.POOP_MARKS):
+	for mark in _shown_marks():
 		_marks_layer.draw_circle(_mark_pip(mark), 5.0, MARK_COLOR)
+
+
+func _shown_marks() -> int:
+	return mini(unit.marks - int(_mark_pending), UnitState.POOP_MARKS) if unit != null else 0
 
 
 func _mark_pip(mark: int) -> Vector2:
 	return Vector2(77, -92 + mark * 29)
 
 
+func hide_latest_mark() -> void:
+	_mark_pending = true
+	_marks_layer.queue_redraw()
+
+
+func _reveal_latest_mark() -> void:
+	_mark_pending = false
+	_marks_layer.queue_redraw()
+
+
 ## Revival: sparks gather from `from` (global) into the newest (lowest) MARK pip.
 ## Returns the tween so callers can await it.
 func receive_mark_sparks(parent: Node, from: Vector2, color: Color, duration: float) -> Tween:
-	var pip := _marks_layer.to_global(_mark_pip(clampi(_marks - 1, 0, UnitState.POOP_MARKS - 1)))
-	return RipSparks.spawn(parent, from, pip, color, duration, Vector2(30, 80))
+	var pip := _mark_pip(clampi(unit.marks - 1, 0, UnitState.POOP_MARKS - 1))
+	var target := _marks_layer.to_global.bind(pip)
+	var sparks := RipSparks.spawn(
+		parent, from, target.call(), color, duration, Vector2(30, 80), target
+	)
+	sparks.finished.connect(_reveal_latest_mark)
+	return sparks
 
 
 func _process(_delta: float) -> void:

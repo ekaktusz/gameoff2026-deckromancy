@@ -45,8 +45,8 @@ sets its `portrait` and `portrait_tint`. A same-size `mark_overlay` is drawn ove
 the portrait once the unit carries a MARK. Cards without a layer can use a
 `marked_portrait`. Slot positions are
 the `Slot0`–`Slot4` markers under `EnemySlots` and `AllySlots` in
-`battle_ground.tscn`. `ANIM_SPEED` in `battle_view.gd` scales every battle
-animation. The battle screen plays shifts, faction abilities and attacks in
+`battle_ground.tscn`. **Fast Fight** in Options plays battle animations at triple
+speed. The battle screen plays shifts, faction abilities and attacks in
 order. Damage applies on impact.
 
 Resurrection Points are called RiP in game. The prototype uses 3 starting RiP,

@@ -36,7 +36,6 @@ gradient = SubResource("Gradient_streets")
 [sub_resource type="Resource" id="Encounter_streets"]
 script = ExtResource("3")
 title = "Lower streets"
-enemies = Array[ExtResource("2")]([ExtResource("4"), ExtResource("5")])
 random_enemy_count = 2
 map_stage = 1
 next_lanes = Array[int]([-1, 1])
@@ -154,7 +153,6 @@ gradient = SubResource("Gradient_inner_streets")
 [sub_resource type="Resource" id="Encounter_inner_streets"]
 script = ExtResource("3")
 title = "Inner city streets"
-enemies = Array[ExtResource("2")]([ExtResource("4"), ExtResource("6"), ExtResource("5"), ExtResource("6")])
 random_enemy_count = 4
 map_stage = 5
 next_lanes = Array[int]([-1, 0, 1])
@@ -372,7 +370,6 @@ gradient = SubResource("Gradient_citadel_streets")
 [sub_resource type="Resource" id="Encounter_citadel_streets"]
 script = ExtResource("3")
 title = "Citadel streets"
-enemies = Array[ExtResource("2")]([ExtResource("6"), ExtResource("5"), ExtResource("4"), ExtResource("5"), ExtResource("6")])
 random_enemy_count = 5
 map_stage = 11
 next_lanes = Array[int]([0])
@@ -428,36 +425,6 @@ map_stage = 13
 is_boss = true
 portrait_gradient = SubResource("Palette_darius")
 
-[sub_resource type="Resource" id="Unit_test_10"]
-script = ExtResource("2")
-title = "Test 10/10"
-attack = 10
-hp = 10
-
-[sub_resource type="Resource" id="Unit_test_20"]
-script = ExtResource("2")
-title = "Test 20/20"
-attack = 20
-hp = 20
-
-[sub_resource type="Resource" id="Unit_test_30"]
-script = ExtResource("2")
-title = "Test 30/30"
-attack = 30
-hp = 30
-
-[sub_resource type="Resource" id="Unit_test_40"]
-script = ExtResource("2")
-title = "Test 40/40"
-attack = 40
-hp = 40
-
-[sub_resource type="Resource" id="Unit_test_50"]
-script = ExtResource("2")
-title = "Test 50/50"
-attack = 50
-hp = 50
-
 [node name="GameLoop" type="Control" unique_id=673801680]
 layout_mode = 3
 anchors_preset = 15
@@ -470,7 +437,6 @@ theme = SubResource("Theme_prototype")
 script = ExtResource("1")
 enemy_pool = Array[ExtResource("2")]([ExtResource("4"), ExtResource("13"), ExtResource("14"), ExtResource("15"), ExtResource("16"), ExtResource("17"), ExtResource("5"), ExtResource("6"), ExtResource("18")])
 encounters = Array[ExtResource("3")]([SubResource("Encounter_streets"), SubResource("Encounter_aqueduct"), SubResource("Encounter_burial"), SubResource("Encounter_cistern"), SubResource("Encounter_market"), SubResource("Encounter_ossuary"), SubResource("Encounter_gatekeeper"), SubResource("Encounter_inner_streets"), SubResource("Encounter_roofs"), SubResource("Encounter_barracks"), SubResource("Encounter_molting"), SubResource("Encounter_aviary"), SubResource("Encounter_procession"), SubResource("Encounter_reliquary"), SubResource("Encounter_inner_gatekeeper"), SubResource("Encounter_spire"), SubResource("Encounter_underkeep"), SubResource("Encounter_rookery"), SubResource("Encounter_parade"), SubResource("Encounter_hatchery"), SubResource("Encounter_citadel_streets"), SubResource("Encounter_well"), SubResource("Encounter_citadel_lord"), SubResource("Encounter_darius")])
-test_units = Array[ExtResource("2")]([SubResource("Unit_test_10"), SubResource("Unit_test_20"), SubResource("Unit_test_30"), SubResource("Unit_test_40"), SubResource("Unit_test_50")])
 
 [node name="Background" type="ColorRect" parent="." unique_id=1569488896]
 layout_mode = 1

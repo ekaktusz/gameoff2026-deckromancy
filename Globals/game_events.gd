@@ -3,6 +3,8 @@ extends Node
 @warning_ignore("unused_signal")
 signal menu_back_pressed
 
+var fast_fight := false
+
 
 func _ready() -> void:
 	# Load imported theme assets at runtime, after Godot's first import.
