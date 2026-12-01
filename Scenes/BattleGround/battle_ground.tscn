@@ -4,6 +4,7 @@
 [ext_resource type="PackedScene" path="res://Scenes/Graveyard/graveyard_scene.tscn" id="2"]
 [ext_resource type="Script" path="res://Scenes/BattleGround/slot_row.gd" id="3"]
 [ext_resource type="Texture2D" path="res://assets/backgrounds/battle_bg.png" id="4"]
+[ext_resource type="PackedScene" path="res://UI/BattleTips/battle_tips.tscn" id="5"]
 [ext_resource type="Texture2D" path="res://assets/backgrounds/vignette.png" id="vignette"]
 
 [node name="BattleGround" type="Node2D"]
@@ -138,6 +139,13 @@ tooltip_text = "Send the selected ally to the graveyard and give it a MARK."
 theme_override_font_sizes/font_size = 26
 disabled = true
 text = "Sacrifice ally"
+
+[node name="BattleTips" parent="HUD" instance=ExtResource("5")]
+layout_mode = 0
+offset_left = 1450.0
+offset_top = 700.0
+offset_right = 1880.0
+offset_bottom = 1014.0
 
 [connection signal="pressed" from="HUD/Action" to="." method="_on_action_pressed"]
 [connection signal="pressed" from="HUD/Sacrifice" to="." method="_on_sacrifice_pressed"]

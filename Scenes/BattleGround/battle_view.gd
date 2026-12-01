@@ -46,6 +46,7 @@ var _rip_wobble: Tween
 @onready var _rip: Label = $HUD/RiP
 @onready var _action: Button = $HUD/Action
 @onready var _sacrifice: Button = $HUD/Sacrifice
+@onready var _tips := $HUD/BattleTips
 
 
 func _ready() -> void:
@@ -55,6 +56,7 @@ func _ready() -> void:
 
 func display(battle: BattleState) -> void:
 	_battle = battle
+	_tips.display(battle.run)
 	_title.text = battle.encounter.title
 	_status.text = "Drag your cards to arrange them."
 	for side: int in [ENEMY, ALLY]:
