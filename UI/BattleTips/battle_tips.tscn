@@ -1,6 +1,17 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://UI/BattleTips/battle_tips.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/ui/tip_arrows.svg" id="2"]
+
+[sub_resource type="AtlasTexture" id="Arrow_previous"]
+atlas = ExtResource("2")
+region = Rect2(0, 0, 16, 16)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Arrow_next"]
+atlas = ExtResource("2")
+region = Rect2(16, 0, 16, 16)
+filter_clip = true
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tip"]
 content_margin_left = 14.0
@@ -65,8 +76,15 @@ theme_override_colors/font_focus_color = Color(0.82, 0.53, 1, 1)
 theme_override_colors/font_hover_color = Color(0.92, 0.74, 1, 1)
 theme_override_colors/font_hover_pressed_color = Color(0.92, 0.74, 1, 1)
 theme_override_colors/font_pressed_color = Color(0.92, 0.74, 1, 1)
+theme_override_colors/icon_normal_color = Color(0.82, 0.53, 1, 1)
+theme_override_colors/icon_disabled_color = Color(0.53, 0.44, 0.57, 1)
+theme_override_colors/icon_focus_color = Color(0.82, 0.53, 1, 1)
+theme_override_colors/icon_hover_color = Color(0.92, 0.74, 1, 1)
+theme_override_colors/icon_hover_pressed_color = Color(0.92, 0.74, 1, 1)
+theme_override_colors/icon_pressed_color = Color(0.92, 0.74, 1, 1)
 theme_override_font_sizes/font_size = 18
-text = "← Previous"
+text = "Previous"
+icon = SubResource("Arrow_previous")
 flat = true
 
 [node name="Counter" type="Label" parent="Panel/Content/Navigation"]
@@ -86,8 +104,16 @@ theme_override_colors/font_focus_color = Color(0.82, 0.53, 1, 1)
 theme_override_colors/font_hover_color = Color(0.92, 0.74, 1, 1)
 theme_override_colors/font_hover_pressed_color = Color(0.92, 0.74, 1, 1)
 theme_override_colors/font_pressed_color = Color(0.92, 0.74, 1, 1)
+theme_override_colors/icon_normal_color = Color(0.82, 0.53, 1, 1)
+theme_override_colors/icon_disabled_color = Color(0.53, 0.44, 0.57, 1)
+theme_override_colors/icon_focus_color = Color(0.82, 0.53, 1, 1)
+theme_override_colors/icon_hover_color = Color(0.92, 0.74, 1, 1)
+theme_override_colors/icon_hover_pressed_color = Color(0.92, 0.74, 1, 1)
+theme_override_colors/icon_pressed_color = Color(0.92, 0.74, 1, 1)
 theme_override_font_sizes/font_size = 18
-text = "Next →"
+text = "Next"
+icon = SubResource("Arrow_next")
+icon_alignment = 2
 flat = true
 
 [node name="Toggle" type="Button" parent="."]
