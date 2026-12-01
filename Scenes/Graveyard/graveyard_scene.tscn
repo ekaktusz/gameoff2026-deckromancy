@@ -12,7 +12,6 @@ position = Vector2(64, 36)
 script = ExtResource("1")
 
 [node name="Background" type="Sprite2D" parent="."]
-modulate = Color(0.42, 0.4, 0.36, 1)
 position = Vector2(896, 504)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("2")
@@ -23,6 +22,14 @@ texture = ExtResource("4")
 [node name="Vignette" type="Sprite2D" parent="Background"]
 self_modulate = Color(1, 1, 1, 0.65)
 texture = ExtResource("vignette")
+
+[node name="Dimming" type="ColorRect" parent="Background"]
+offset_left = -1920.0
+offset_top = -1080.0
+offset_right = 1920.0
+offset_bottom = 1080.0
+mouse_filter = 2
+color = Color(0.14117647, 0.08235294, 0.38431373, 0.6)
 
 [node name="Title" type="Label" parent="."]
 z_index = 31

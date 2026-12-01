@@ -50,17 +50,17 @@ theme_override_font_sizes/font_size = 50
 text = "Options"
 horizontal_alignment = 1
 
+[node name="BackButton" type="Button" parent="PauseMenuContainer/VBoxContainer"]
+custom_minimum_size = Vector2(0, 100)
+layout_mode = 2
+theme_override_font_sizes/font_size = 38
+text = "Return to Game"
+
 [node name="SettingsButton" type="Button" parent="PauseMenuContainer/VBoxContainer"]
 custom_minimum_size = Vector2(0, 100)
 layout_mode = 2
 theme_override_font_sizes/font_size = 38
-text = "Settings"
-
-[node name="RestartButton" type="Button" parent="PauseMenuContainer/VBoxContainer"]
-custom_minimum_size = Vector2(0, 100)
-layout_mode = 2
-theme_override_font_sizes/font_size = 38
-text = "Restart"
+text = "Volume Settings"
 
 [node name="FastFight" type="Button" parent="PauseMenuContainer/VBoxContainer"]
 custom_minimum_size = Vector2(0, 100)
@@ -69,17 +69,17 @@ theme_override_font_sizes/font_size = 38
 toggle_mode = true
 text = "Fast Fight: Off"
 
+[node name="RestartButton" type="Button" parent="PauseMenuContainer/VBoxContainer"]
+custom_minimum_size = Vector2(0, 100)
+layout_mode = 2
+theme_override_font_sizes/font_size = 38
+text = "Restart"
+
 [node name="QuitButton" type="Button" parent="PauseMenuContainer/VBoxContainer"]
 custom_minimum_size = Vector2(0, 100)
 layout_mode = 2
 theme_override_font_sizes/font_size = 38
 text = "Quit"
-
-[node name="BackButton" type="Button" parent="PauseMenuContainer/VBoxContainer"]
-custom_minimum_size = Vector2(0, 100)
-layout_mode = 2
-theme_override_font_sizes/font_size = 38
-text = "Back"
 
 [connection signal="pressed" from="PauseMenuContainer/VBoxContainer/SettingsButton" to="." method="_on_settings_button_pressed"]
 [connection signal="pressed" from="PauseMenuContainer/VBoxContainer/RestartButton" to="." method="_on_restart_button_pressed"]

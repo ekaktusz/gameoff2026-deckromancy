@@ -82,7 +82,7 @@ func _check_gameplay() -> void:
 	var starters: Array[UnitState] = [offer[hound], offer[rook]]
 	var continue_button := yard.get_node("Continue") as Button
 	var yard_rip := yard.get_node("RiP") as Label
-	_expect(yard_rip.is_visible_in_tree() and yard_rip.text == "RiP  3/5", "Show the starting RiP")
+	_expect(yard_rip.is_visible_in_tree() and yard_rip.text == "RiP  3/3", "Show the starting RiP")
 	var first_card: Vector2 = yard.card_global_position(starters[0])
 	_pointer(first_card, first_card)
 	_expect(run.army.is_empty(), "Clicking a starting card must not raise it")
@@ -106,7 +106,7 @@ func _check_gameplay() -> void:
 	_pointer(yard.card_global_position(offer[spare]), army_slots.slot_position(4))
 	_expect(run.army.size() == 3 and not run.army.has(offer[spare]), "Pick only three starters")
 	_expect(run.rp == 0, "Each starting card costs one RiP")
-	_expect(yard_rip.text == "RiP  0/5", "Update cemetery RiP after drafting")
+	_expect(yard_rip.text == "RiP  0/3", "Update cemetery RiP after drafting")
 	# Give the combat fixture enough RiP to exercise three more revivals.
 	run.add_rp(1)
 	continue_button.pressed.emit()
@@ -114,7 +114,7 @@ func _check_gameplay() -> void:
 	_check_button_art(map)
 	_expect(map.get_node("ArmyCards").get_child_count() == 3, "Map must show the army's cards")
 	_expect(not map.get_node("Retry").visible, "There should be no extra start button")
-	var button := map.get_node("Graph").get_child(0) as Button
+	var button := map.get_node("Graph").get_child(1) as Button
 	_expect(button.tooltip_text == "2× Bug", "Map preview must show enemy types and counts")
 	var preview := button.call("_make_custom_tooltip", button.tooltip_text) as Label
 	_expect(preview.horizontal_alignment == HORIZONTAL_ALIGNMENT_CENTER, "Center enemy types")
@@ -147,8 +147,7 @@ func _check_gameplay() -> void:
 	_expect(
 		battle_art.texture == BATTLE_TEXTURE, "First fight uses the dedicated battle background"
 	)
-	var battle_tint := battle_art.self_modulate
-	_expect(battle_tint != Color.WHITE, "Keep the battle background dimmed")
+	_expect(battle_art.get_node("Dimming").visible, "Keep the battle background dimmed")
 	var recruit := battle.enemies[1]
 	var cards: Dictionary = battle_view.get("_cards")
 	var enemy_ability := cards[battle.enemies[2]].get_node("Ability") as Label
@@ -242,15 +241,16 @@ func _check_battle_tips(battle_view: Node) -> void:
 
 func _check_button_art(screen: Node) -> void:
 	for button: Button in screen.find_children("*", "Button", true, false):
+		var normal := button.get_theme_stylebox("normal") as StyleBoxTexture
 		for state in [&"normal", &"hover", &"pressed", &"hover_pressed", &"disabled"]:
 			var style := button.get_theme_stylebox(state) as StyleBoxTexture
 			_expect(
-				style != null and style.texture == BUTTON_TEXTURE,
-				"%s uses the shared button art in %s state" % [button.name, state]
+				style != null and style.texture == normal.texture,
+				"%s keeps the button art orientation in %s state" % [button.name, state]
 			)
+		_expect(normal.texture.get_size() == BUTTON_TEXTURE.get_size(), "Keep the button art size")
 		if button.has_theme_stylebox_override("normal"):
 			continue
-		var normal := button.get_theme_stylebox("normal") as StyleBoxTexture
 		var hover := button.get_theme_stylebox("hover") as StyleBoxTexture
 		_expect(
 			(
@@ -276,7 +276,7 @@ func _check_next_battle(game: Node, view: Node, recruit: UnitState) -> void:
 	var preview := previews.get_child(previews.get_child_count() - 1).get_child(0)
 	_expect(_card_gradient(preview) == recruit.portrait_gradient, "Map shows the recruited palette")
 	_check_stat_color(preview, Color.GOLD)
-	game.get_node("Screen/MapScene/Graph").get_child(1).pressed.emit()
+	game.get_node("Screen/MapScene/Graph").get_child(2).pressed.emit()
 	_expect(not game.get_node("StoryBox").visible, "No story tutorial in later fights")
 	var next_view := game.get_node("World/BattleGround") as Node2D
 	var tips := next_view.get_node("HUD/BattleTips")
@@ -407,7 +407,8 @@ func _check_map_backgrounds(scene: PackedScene) -> void:
 	var background := game.get_node("MapBackground") as TextureRect
 	var city_start := load("res://assets/backgrounds/city_00.png") as Texture2D
 	_expect(background.visible and background.texture == city_start, "Intro must show city 00")
-	_expect(background.modulate == Color.WHITE, "Show the intro at full brightness")
+	var map_dimming := background.get_node("Dimming") as ColorRect
+	_expect(not map_dimming.visible, "Show the intro at full brightness")
 	var intro := _story_text(game)
 	_expect(intro.begins_with("This City"), "Show intro after Start")
 	var voice := game.get_node("StoryBox/Voice") as AudioStreamPlayer
@@ -431,7 +432,8 @@ func _check_map_backgrounds(scene: PackedScene) -> void:
 	)
 	_expect(not background.visible, "City background must be hidden in the starting graveyard")
 	var yard_art := game.get_node("World/GraveyardScene/Background") as Sprite2D
-	_expect(yard_art.modulate == Color.WHITE, "Show both cemetery layers at full brightness")
+	var yard_dimming := yard_art.get_node("Dimming") as ColorRect
+	_expect(not yard_dimming.visible, "Show both cemetery layers at full brightness")
 	var plants := yard_art.get_node("Plants") as Sprite2D
 	var graveyard := load("res://assets/backgrounds/temeto_00.png") as Texture2D
 	var plant_art := load("res://assets/backgrounds/temeto_00_noveny.png") as Texture2D
@@ -458,7 +460,7 @@ func _check_map_backgrounds(scene: PackedScene) -> void:
 	_expect(copy.text.contains("[color=#%s]Graveyard[/color]" % mark_color), "Highlight Graveyard")
 	await _dismiss_story(game)
 	_expect(is_equal_approx(music.volume_linear, normal_music), "Restore music after the story")
-	_expect(yard_art.modulate != Color.WHITE, "Restore the shared dimming for both cemetery layers")
+	_expect(yard_dimming.visible, "Restore the shared dimming for both cemetery layers")
 	_expect(
 		game.get_node("World/GraveyardScene/Continue").visible, "Dismiss story to start drafting"
 	)
@@ -470,7 +472,7 @@ func _check_map_backgrounds(scene: PackedScene) -> void:
 	_expect(offered_definitions.size() == 4, "Offer four starters per run")
 	game._show_map()
 	_expect(background.visible and background.texture == city_start, "Map must begin with city 00")
-	_expect(background.modulate != Color.WHITE, "Restore the normal map background")
+	_expect(map_dimming.visible, "Restore the normal map background")
 	await process_frame
 	var map := game.get_node("Screen/MapScene")
 	var vine := map.get("visited_path_texture") as AtlasTexture
@@ -479,15 +481,27 @@ func _check_map_backgrounds(scene: PackedScene) -> void:
 		"Use a horizontal crop from an existing overlay for visited paths"
 	)
 	var graph := map.get_node("Graph") as Control
-	var regular_size := (graph.get_child(0) as Button).size
-	for button: Button in graph.get_children():
-		_expect(button.disabled == (button.get_index() != 0), "Unlock only the first fight")
-		var title := button.get_node("Title") as Label
-		_expect(title.text == button.accessibility_name, "Keep the full encounter title")
-		_expect(title.get_line_count() <= 2, "Fit %s into two lines" % title.text)
-		_expect(title.size.x <= button.size.x - 29.0, "Keep map text inside the button frame")
-		var encounter: EncounterDefinition = game.encounters[button.get_index()]
+	var graveyard_stop := graph.get_node("Graveyard") as Button
+	var first_fight := graph.get_child(1) as Button
+	var regular_size := first_fight.size
+	_expect(
+		graveyard_stop.disabled and graveyard_stop.position.x < first_fight.position.x,
+		"Show the completed graveyard step before the first fight"
+	)
+	var orientations: Array[Texture2D] = []
+	for index in game.encounters.size():
+		var button := graph.get_child(index + 1) as Button
+		_expect(button.disabled == (index != 0), "Unlock only the first fight")
+		_expect(button.scale == Vector2.ONE, "Keep map buttons still")
+		var style := button.get_theme_stylebox("normal") as StyleBoxTexture
+		if not orientations.has(style.texture):
+			orientations.append(style.texture)
+		var encounter: EncounterDefinition = game.encounters[index]
+		_expect(button.accessibility_name == encounter.title, "Keep the encounter accessible name")
 		if encounter.is_boss:
+			var title := button.get_node("Title") as Label
+			_expect(title.text == encounter.title, "Keep the full boss title visible")
+			_expect(title.get_line_count() <= 2, "Fit %s into two lines" % title.text)
 			_expect(
 				is_equal_approx(button.size.y, button.size.x * 0.9), "Flatten boss buttons slightly"
 			)
@@ -507,10 +521,15 @@ func _check_map_backgrounds(scene: PackedScene) -> void:
 					"Show warm miniboss buttons normally and gray on hover"
 				)
 		else:
+			_expect(
+				button.text.is_empty() and not button.has_node("Title"),
+				"Leave normal buttons blank"
+			)
 			_expect(button.size.is_equal_approx(regular_size), "Keep regular map buttons uniform")
+	_expect(orientations.size() == 3, "Use three button art orientations on the map")
 	var stage := 0
 	var run: DeckRun = game.get("_run")
-	_expect(run.max_rp == 5, "Start with five RiP slots")
+	_expect(run.max_rp == 3, "Start with three RiP slots")
 	var boss_openings := [
 		"I knew I was on", "I kept pushing", "I knew I was getting", "I was exhausted"
 	]
@@ -523,13 +542,13 @@ func _check_map_backgrounds(scene: PackedScene) -> void:
 	for encounter: EncounterDefinition in game.encounters:
 		stage += int(encounter.is_boss)
 		game._on_battle_finished(true, encounter)
-		_expect(run.max_rp == 5 + mini(stage, 3), "Gain a slot after each gatekeeper win")
+		_expect(run.max_rp == 3 + mini(stage, 3), "Gain a slot after each gatekeeper win")
 		_expect(run.rp == DeckRun.STARTING_RP, "New RiP slots start empty")
 		if encounter == game.encounters[1]:
 			await process_frame
 			var updated_graph := game.get_node("Screen/MapScene/Graph") as Control
-			var passed := updated_graph.get_child(1) as Button
-			var skipped := updated_graph.get_child(2) as Button
+			var passed := updated_graph.get_child(2) as Button
+			var skipped := updated_graph.get_child(3) as Button
 			var future := updated_graph.get_child(updated_graph.get_child_count() - 1) as Button
 			_expect(skipped.disabled and skipped.modulate != Color.WHITE, "Darken the skipped fork")
 			_expect(passed.modulate == Color.WHITE, "Keep visited places at normal brightness")
@@ -539,7 +558,7 @@ func _check_map_backgrounds(scene: PackedScene) -> void:
 		_expect(game.get_node("StoryBox").visible == encounter.is_boss, "Story follows each boss")
 		if encounter.is_boss:
 			_check_story_voice(voice, boss_voices[stage - 1])
-			_expect(background.modulate == Color.WHITE, "Show boss stories at full brightness")
+			_expect(not map_dimming.visible, "Show boss stories at full brightness")
 			_expect(_story_text(game).begins_with(boss_openings[stage - 1]), "Match boss story")
 			_expect(
 				not game.has_node("Screen/MapScene"), "Show victory art before returning to map"
@@ -548,9 +567,9 @@ func _check_map_backgrounds(scene: PackedScene) -> void:
 			_expect(not voice.playing, "Stop boss narration after fading")
 	_expect(stage == 4, "Darius must unlock city 04")
 	var army := game.get_node("Screen/MapScene/Army") as Label
-	_expect(army.text.contains("3/8 RiP"), "Show the upgraded RiP capacity on the map")
+	_expect(army.text.contains("3/6 RiP"), "Show the upgraded RiP capacity on the map")
 	run.add_rp(100)
-	_expect(run.rp == 8, "Allow RiP gains up to the upgraded capacity")
+	_expect(run.rp == 6, "Allow RiP gains up to the upgraded capacity")
 	game.get_node("Screen/MapScene").retry_requested.emit()
 	var previous_run: DeckRun = game.get("_run")
 	previous_run.rp = 0
@@ -563,7 +582,7 @@ func _check_map_backgrounds(scene: PackedScene) -> void:
 		not paused and restarted_run != previous_run and restarted_run.rp == DeckRun.STARTING_RP,
 		"Options restarts the run and unpauses the game"
 	)
-	_expect(restarted_run.max_rp == 5, "Restart with the original RiP capacity")
+	_expect(restarted_run.max_rp == 3, "Restart with the original RiP capacity")
 	_expect(_story_text(game).begins_with("I got some"), "Restart from the cemetery")
 	await _dismiss_story(game)
 	await _dismiss_story(game)
@@ -931,6 +950,7 @@ func _check_deaths() -> void:
 			encounter.enemies.assign([stationary, doomed, stationary, stationary, stationary])
 			doomed_column = 1
 		var run := DeckRun.new()
+		run.add_rp(-1)
 		var poop := UnitState.new(doomed)
 		for mark in UnitState.POOP_MARKS:
 			poop.revive()

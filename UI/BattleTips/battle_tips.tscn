@@ -117,7 +117,7 @@ icon_alignment = 2
 flat = true
 
 [node name="Toggle" type="Button" parent="."]
-custom_minimum_size = Vector2(252, 56)
+custom_minimum_size = Vector2(252, 64)
 layout_mode = 2
 size_flags_horizontal = 8
 theme_override_font_sizes/font_size = 24
