@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://Scenes/Map/map_view.gd" id="1"]
 [ext_resource type="Shader" path="res://Scenes/Card/unit_gradient.gdshader" id="2"]
+[ext_resource type="Texture2D" path="res://assets/units/bosses/boss_3_noveny_reteg.png" id="3"]
 
 [sub_resource type="Gradient" id="Gradient_darius"]
 offsets = PackedFloat32Array(0, 0.6, 1)
@@ -14,10 +15,16 @@ gradient = SubResource("Gradient_darius")
 shader = ExtResource("2")
 shader_parameter/gradient_map = SubResource("Texture_darius")
 
+[sub_resource type="AtlasTexture" id="Texture_route_vine"]
+atlas = ExtResource("3")
+region = Rect2(266, 334, 230, 82)
+filter_clip = true
+
 [node name="MapScene" type="VBoxContainer" unique_id=287062539]
 theme_override_constants/separation = 20
 script = ExtResource("1")
 darius_button_material = SubResource("Material_darius")
+visited_path_texture = SubResource("Texture_route_vine")
 
 [node name="Title" type="Label" parent="."]
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)

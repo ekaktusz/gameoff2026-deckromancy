@@ -436,17 +436,25 @@ func _check_map_backgrounds(scene: PackedScene) -> void:
 	_expect(background.visible and background.texture == city_start, "Map must begin with city 00")
 	_expect(background.modulate != Color.WHITE, "Restore the normal map background")
 	await process_frame
-	var graph := game.get_node("Screen/MapScene/Graph") as Control
+	var map := game.get_node("Screen/MapScene")
+	var vine := map.get("visited_path_texture") as AtlasTexture
+	_expect(
+		vine != null and vine.region.size.x > vine.region.size.y,
+		"Use a horizontal crop from an existing overlay for visited paths"
+	)
+	var graph := map.get_node("Graph") as Control
 	var regular_size := (graph.get_child(0) as Button).size
 	for button: Button in graph.get_children():
 		_expect(button.disabled == (button.get_index() != 0), "Unlock only the first fight")
-		_expect(button.size.is_equal_approx(regular_size), "Keep map buttons the same size")
 		var title := button.get_node("Title") as Label
 		_expect(title.text == button.accessibility_name, "Keep the full encounter title")
 		_expect(title.get_line_count() <= 2, "Fit %s into two lines" % title.text)
 		_expect(title.size.x <= button.size.x - 29.0, "Keep map text inside the button frame")
 		var encounter: EncounterDefinition = game.encounters[button.get_index()]
 		if encounter.is_boss:
+			_expect(
+				is_equal_approx(button.size.y, button.size.x * 0.9), "Flatten boss buttons slightly"
+			)
 			if encounter.title == "Darius":
 				var material := button.material as ShaderMaterial
 				var palette := material.get_shader_parameter("gradient_map") as GradientTexture1D
@@ -462,6 +470,8 @@ func _check_map_backgrounds(scene: PackedScene) -> void:
 					),
 					"Show warm miniboss buttons normally and gray on hover"
 				)
+		else:
+			_expect(button.size.is_equal_approx(regular_size), "Keep regular map buttons uniform")
 	var stage := 0
 	var boss_openings := [
 		"I knew I was on", "I kept pushing", "I knew I was getting", "I was exhausted"
@@ -475,6 +485,15 @@ func _check_map_backgrounds(scene: PackedScene) -> void:
 	for encounter: EncounterDefinition in game.encounters:
 		stage += int(encounter.is_boss)
 		game._on_battle_finished(true, encounter)
+		if encounter == game.encounters[1]:
+			await process_frame
+			var updated_graph := game.get_node("Screen/MapScene/Graph") as Control
+			var passed := updated_graph.get_child(1) as Button
+			var skipped := updated_graph.get_child(2) as Button
+			var future := updated_graph.get_child(updated_graph.get_child_count() - 1) as Button
+			_expect(skipped.disabled and skipped.modulate != Color.WHITE, "Darken the skipped fork")
+			_expect(passed.modulate == Color.WHITE, "Keep visited places at normal brightness")
+			_expect(future.modulate == Color.WHITE, "Keep future places at normal brightness")
 		var texture := load("res://assets/backgrounds/city_%02d.png" % stage) as Texture2D
 		_expect(background.texture == texture, "Wrong map background after %s" % encounter.title)
 		_expect(game.get_node("StoryBox").visible == encounter.is_boss, "Story follows each boss")
