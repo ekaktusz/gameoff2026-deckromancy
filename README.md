@@ -49,9 +49,9 @@ the `Slot0`–`Slot4` markers under `EnemySlots` and `AllySlots` in
 speed. The battle screen plays shifts, faction abilities and attacks in
 order. Damage applies on impact.
 
-Resurrection Points are called RiP in game. The prototype uses 3 starting RiP,
-holds at most 5, and awards 1 RiP whenever an unmarked enemy dies. Attacks on
-empty slots leave RiP unchanged.
+Resurrection Points are called RiP in game. You start with 3 RiP and a capacity
+of 5. Each of the three gatekeeper victories adds an empty RiP slot. Defeating an
+unmarked enemy awards 1 RiP, and attacks on empty slots leave RiP unchanged.
 Defenders always retaliate, even when the attack kills them.
 Revival percentages use the unit's base stats and current MARKs, rounded to the
 nearest whole number with a minimum of 1. At four MARKs, a card becomes a

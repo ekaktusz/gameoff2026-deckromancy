@@ -47,7 +47,7 @@ func _ready() -> void:
 func display(run: DeckRun, dead: Array[UnitState], is_starting_yard: bool = false) -> void:
 	_rip.visible = is_starting_yard
 	if is_starting_yard:
-		_rip.text = "RiP  %d/%d" % [run.rp, DeckRun.MAX_RP]
+		_rip.text = "RiP  %d/%d" % [run.rp, run.max_rp]
 		_status.text = (
 			"%d/%d starting cards\nDrag cards into your army"
 			% [run.army.size(), DeckRun.STARTING_ARMY_SIZE]
@@ -55,7 +55,7 @@ func display(run: DeckRun, dead: Array[UnitState], is_starting_yard: bool = fals
 	else:
 		_status.text = (
 			"%d/%d RiP  ·  %d/%d creatures"
-			% [run.rp, DeckRun.MAX_RP, run.army.size(), DeckRun.MAX_UNITS]
+			% [run.rp, run.max_rp, run.army.size(), DeckRun.MAX_UNITS]
 		)
 		if dead.is_empty():
 			_status.text += "\nNo creatures to raise"

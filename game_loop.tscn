@@ -139,6 +139,7 @@ title = "Gatekeeper"
 enemies = Array[ExtResource("2")]([ExtResource("7")])
 map_stage = 4
 is_boss = true
+grants_rip_slot = true
 next_lanes = Array[int]([0])
 portrait_gradient = SubResource("Palette_gatekeeper")
 
@@ -272,6 +273,7 @@ title = "Inner gatekeeper"
 enemies = Array[ExtResource("2")]([ExtResource("5"), ExtResource("11"), ExtResource("5")])
 map_stage = 8
 is_boss = true
+grants_rip_slot = true
 next_lanes = Array[int]([-1, 1])
 portrait_gradient = SubResource("Palette_inner_gatekeeper")
 
@@ -406,6 +408,7 @@ title = "Citadel lord"
 enemies = Array[ExtResource("2")]([ExtResource("4"), ExtResource("6"), ExtResource("12"), ExtResource("6"), ExtResource("4")])
 map_stage = 12
 is_boss = true
+grants_rip_slot = true
 next_lanes = Array[int]([0])
 portrait_gradient = SubResource("Palette_citadel_lord")
 

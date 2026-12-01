@@ -114,7 +114,7 @@ func display(
 	_layout_route()
 
 	_army.text = (
-		"Army (%d/%d)  ·  %d/%d RiP" % [run.army.size(), DeckRun.MAX_UNITS, run.rp, DeckRun.MAX_RP]
+		"Army (%d/%d)  ·  %d/%d RiP" % [run.army.size(), DeckRun.MAX_UNITS, run.rp, run.max_rp]
 	)
 	# ponytail: Reuse the battle cards as read-only army previews.
 	for unit in run.army:
