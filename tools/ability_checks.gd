@@ -176,6 +176,7 @@ func _check_soak_damage() -> void:
 
 func _check_team_hp() -> void:
 	var darius := load("res://Gameplay/Units/darius.tres") as UnitDefinition
+	_expect.call(darius.attack == 80 and darius.hp == 80, "Darius starts at 80/80")
 	_expect.call(darius.ability == UnitDefinition.Ability.TEAM_HP, "Darius strengthens his team")
 	var run := DeckRun.new()
 	run.army.append(UnitState.new(_test_unit(1, 10)))

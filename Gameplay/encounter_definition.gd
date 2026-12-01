@@ -3,7 +3,7 @@ extends Resource
 
 @export var title: String
 @export var enemies: Array[UnitDefinition] = []
-## A positive count draws this many enemies from the GameLoop enemy pool.
+## Additional enemies drawn from the GameLoop enemy pool, up to the board limit.
 @export_range(0, 5) var random_enemy_count: int = 0
 ## A positive stage places this encounter on a branching map. Stage 0 uses
 ## the order in the GameLoop encounter list for simple linear scenes.

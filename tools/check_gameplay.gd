@@ -646,19 +646,22 @@ func _check_encounter_lineups(
 ) -> void:
 	_expect(pool.size() == 9, "The random pool must contain the nine basic units")
 	var run := DeckRun.new()
+	var escorts := 2
 	for encounter in route:
 		var preview := run.enemy_lineup(encounter, pool)
 		var battle := BattleState.new(run, encounter, pool)
-		if encounter.is_boss:
-			_expect(battle.enemies_remaining() == encounter.enemies.size(), "Fixed boss lineup")
-			continue
-		_expect(encounter.enemies.is_empty(), "Regular fights must draw their entire lineup")
-		_expect(encounter.random_enemy_count > 0, "Regular fights need a configured enemy count")
-		_expect(battle.enemies_remaining() == encounter.random_enemy_count, "Random lineup size")
+		if encounter.grants_rip_slot:
+			_expect(battle.enemies_remaining() == escorts + 1, "Gatekeeper escort count")
+			_expect(battle.enemies[2].definition == encounter.enemies[0], "Center the boss")
+			escorts += 1
+		elif not encounter.is_boss:
+			_expect(encounter.enemies.is_empty(), "Regular fights draw their entire lineup")
+			_expect(preview.size() == encounter.random_enemy_count, "Random count")
 		var actual: Array[UnitDefinition] = []
+		var allowed := pool + encounter.enemies
 		for enemy in battle.enemies:
 			if enemy != null:
-				_expect(pool.has(enemy.definition), "Random enemies must come from the basic pool")
+				_expect(allowed.has(enemy.definition), "Use only basic and fixed enemies")
 				actual.append(enemy.definition)
 		_expect(actual == preview, "The lineup seen on the map must match the fight")
 	var final_battle := BattleState.new(DeckRun.new(), route.back(), pool)
