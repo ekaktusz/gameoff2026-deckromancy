@@ -50,7 +50,7 @@ speed. The battle screen plays shifts, faction abilities and attacks in
 order. Damage applies on impact.
 
 Resurrection Points are called RiP in game. You start with 3 RiP and a capacity
-of 5. Each of the three gatekeeper victories adds an empty RiP slot. Defeating an
+of 3. Each of the three gatekeeper victories adds an empty RiP slot. Defeating an
 unmarked enemy awards 1 RiP, and attacks on empty slots leave RiP unchanged.
 Defenders always retaliate, even when the attack kills them.
 Revival percentages use the unit's base stats and current MARKs, rounded to the

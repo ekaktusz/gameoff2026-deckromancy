@@ -50,12 +50,14 @@ func _start_run() -> void:
 	graveyard.unit_dropped.connect(_on_starting_unit_dropped.bind(graveyard))
 	graveyard.continue_requested.connect(_show_map)
 	_story.dismissed.connect(_show_revival_tutorial.bind(graveyard), CONNECT_ONE_SHOT)
-	_story.display(STORY_BOX.CEMETERY, graveyard.get_node("Background"), STORY_BOX.CEMETERY_VOICE)
+	_story.display(
+		STORY_BOX.CEMETERY, graveyard.get_node("Background/Dimming"), STORY_BOX.CEMETERY_VOICE
+	)
 
 
 func _show_revival_tutorial(graveyard: GraveyardView) -> void:
 	graveyard.display(_run, _starting_graveyard, true)
-	_story.display(STORY_BOX.REVIVAL_TUTORIAL, null)
+	_story.display(STORY_BOX.REVIVAL_TUTORIAL, null, null, true)
 
 
 func _on_starting_unit_dropped(unit: UnitState, point: Vector2, graveyard: GraveyardView) -> void:
@@ -99,7 +101,7 @@ func _show_city_story(stage: int, copy: String, next: Callable) -> void:
 	_set_city_background(stage)
 	_map_background.show()
 	_story.dismissed.connect(next, CONNECT_ONE_SHOT)
-	_story.display(copy, _map_background, STORY_BOX.CITY_VOICE[stage])
+	_story.display(copy, _map_background.get_node("Dimming"), STORY_BOX.CITY_VOICE[stage])
 
 
 func _show_map() -> void:

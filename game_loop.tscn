@@ -453,7 +453,6 @@ color = Color(0.1, 0.085, 0.075, 1)
 
 [node name="MapBackground" type="TextureRect" parent="." unique_id=2055377424]
 visible = false
-modulate = Color(0.55, 0.55, 0.55, 1)
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -475,6 +474,16 @@ grow_vertical = 2
 mouse_filter = 2
 texture = ExtResource("vignette")
 expand_mode = 1
+
+[node name="Dimming" type="ColorRect" parent="MapBackground"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.14117647, 0.08235294, 0.38431373, 0.45)
 
 [node name="Screen" type="MarginContainer" parent="." unique_id=393589981]
 layout_mode = 1

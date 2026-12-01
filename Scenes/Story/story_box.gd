@@ -48,22 +48,28 @@ const CITY_VOICE := [
 const CEMETERY_VOICE := preload("res://assets/voice/02_cemetery.ogg")
 const VOICE_FADE_TIME := 0.12
 
-var _backdrop: CanvasItem
-var _backdrop_modulate: Color
+var _dimming: CanvasItem
 var _fade: Tween
 
 @onready var _panel: PanelContainer = $Margin/Panel
+@onready var _margin: MarginContainer = $Margin
 @onready var _copy: RichTextLabel = $Margin/Panel/Content/Copy
 @onready var _voice: AudioStreamPlayer = $Voice
 
 
-func display(text: String, backdrop: CanvasItem, voice: AudioStream = null) -> void:
+func display(
+	text: String, dimming: CanvasItem, voice: AudioStream = null, centered: bool = false
+) -> void:
 	var mark_tag := "[color=#%s]" % Card2D.MARK_COLOR.to_html(false)
 	_copy.text = text.replace("[mark]", mark_tag).replace("[/mark]", "[/color]")
-	_backdrop = backdrop
-	if _backdrop != null:
-		_backdrop_modulate = _backdrop.modulate
-		_backdrop.modulate = Color.WHITE
+	_margin.add_theme_constant_override("margin_left", 0 if centered else 40)
+	_margin.add_theme_constant_override("margin_top", 0 if centered else 32)
+	var alignment := SIZE_SHRINK_CENTER if centered else SIZE_SHRINK_BEGIN
+	_panel.size_flags_horizontal = alignment
+	_panel.size_flags_vertical = alignment
+	_dimming = dimming
+	if _dimming != null:
+		_dimming.hide()
 	show()
 	_panel.show()
 	grab_focus()
@@ -81,9 +87,9 @@ func close() -> void:
 		_fade = null
 	_voice.stop()
 	MusicPlayer.set_story_ducked(false)
-	if is_instance_valid(_backdrop):
-		_backdrop.modulate = _backdrop_modulate
-	_backdrop = null
+	if is_instance_valid(_dimming):
+		_dimming.show()
+	_dimming = null
 	hide()
 
 

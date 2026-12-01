@@ -4,7 +4,7 @@ extends RefCounted
 const MAX_UNITS := 5
 const STARTING_ARMY_SIZE := 3
 const STARTING_RP := 3
-const STARTING_RP_CAPACITY := 5
+const STARTING_RP_CAPACITY := 3
 const MAX_GRAVEYARD := 9
 
 var army: Array[UnitState] = []
