@@ -52,10 +52,14 @@ func enemy_lineup(
 	var pool := enemy_pool.filter(func(unit: UnitDefinition) -> bool: return unit != null)
 	if pool.is_empty():
 		return encounter.enemies
-	var lineup: Array[UnitDefinition] = []
+	var lineup := encounter.enemies.duplicate()
 	# ponytail: Each slot draws independently once per run, including the map preview.
-	for index in mini(encounter.random_enemy_count, MAX_UNITS):
-		lineup.append(pool.pick_random())
+	for index in mini(encounter.random_enemy_count, MAX_UNITS - lineup.size()):
+		var enemy: UnitDefinition = pool.pick_random()
+		if not encounter.enemies.is_empty() and index % 2 == 0:
+			lineup.push_front(enemy)
+		else:
+			lineup.append(enemy)
 	_lineups[encounter] = lineup
 	return lineup
 

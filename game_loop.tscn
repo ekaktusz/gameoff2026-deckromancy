@@ -137,6 +137,7 @@ gradient = SubResource("Gradient_gatekeeper")
 script = ExtResource("3")
 title = "Gatekeeper"
 enemies = Array[ExtResource("2")]([ExtResource("7")])
+random_enemy_count = 2
 map_stage = 4
 is_boss = true
 grants_rip_slot = true
@@ -270,7 +271,8 @@ gradient = SubResource("Gradient_inner_gatekeeper")
 [sub_resource type="Resource" id="Encounter_inner_gatekeeper"]
 script = ExtResource("3")
 title = "Inner gatekeeper"
-enemies = Array[ExtResource("2")]([ExtResource("5"), ExtResource("11"), ExtResource("5")])
+enemies = Array[ExtResource("2")]([ExtResource("11")])
+random_enemy_count = 3
 map_stage = 8
 is_boss = true
 grants_rip_slot = true
@@ -405,7 +407,8 @@ gradient = SubResource("Gradient_citadel_lord")
 [sub_resource type="Resource" id="Encounter_citadel_lord"]
 script = ExtResource("3")
 title = "Citadel lord"
-enemies = Array[ExtResource("2")]([ExtResource("4"), ExtResource("6"), ExtResource("12"), ExtResource("6"), ExtResource("4")])
+enemies = Array[ExtResource("2")]([ExtResource("12")])
+random_enemy_count = 4
 map_stage = 12
 is_boss = true
 grants_rip_slot = true
