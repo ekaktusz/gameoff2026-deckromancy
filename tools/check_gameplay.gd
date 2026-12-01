@@ -216,6 +216,11 @@ func _check_battle_tips(battle_view: Node) -> void:
 	var next := panel.get_node("Content/Navigation/Next") as Button
 	var toggle := tips.get_node("Toggle") as Button
 	await process_frame
+	for navigation in [previous, next]:
+		_expect(
+			navigation.icon != null and navigation.icon.get_size() == Vector2(16, 16),
+			"Bundle both navigation icons with the game"
+		)
 	_expect(panel.visible and toggle.text == "Hide Tips", "Show tips on the first battle")
 	_expect(previous.disabled and copy.get_parsed_text().contains("Attack"), "Start at tip one")
 	for page in range(1, 10):
