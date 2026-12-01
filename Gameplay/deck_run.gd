@@ -19,7 +19,6 @@ var max_rp: int:
 			capacity += int(encounter.grants_rip_slot)
 		return capacity
 var cleared_encounters: Array[EncounterDefinition] = []
-var defeated: bool = false
 var battle_tips_open := true
 var battle_tip_index := 0
 var _lineups: Dictionary[EncounterDefinition, Array] = {}

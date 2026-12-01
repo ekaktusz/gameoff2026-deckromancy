@@ -10,7 +10,6 @@ const CARD_SCENE := preload("res://Scenes/Card/card_2d.tscn")
 const HIT_SFX := preload("res://assets/sfx/hit.tres")
 const SHIFT_SFX := preload("res://assets/sfx/shift.tres")
 ## An attack that lands in an empty slot (either side).
-const EMPTY_HIT_SFX := preload("res://assets/sfx/empty_hit.tres")
 const RIP_GAIN_SFX := preload("res://assets/sfx/rip_gain.wav")
 const ALLY := BattleEvent.Side.ALLY
 const ENEMY := BattleEvent.Side.ENEMY
@@ -277,6 +276,7 @@ func _on_sacrifice_pressed() -> void:
 	_status.text = "%s was sacrificed and gained a MARK." % unit_title
 	_busy = false
 	_refresh()
+	_finish_if_no_revive()
 
 
 func _on_action_pressed() -> void:
@@ -301,12 +301,19 @@ func _on_action_pressed() -> void:
 	_show_blocked_shifts()
 	await _play_shifts(shifts)
 	await _play(_battle.plan_shift_deaths(shifts))
-	await _play(_battle.plan_bonuses(shifts))
+	await _play(_battle.plan_bonuses())
 	await _play(_battle.plan_team_hp())
 	await _play(_battle.plan_attacks())
 	_sync()
 	_busy = false
 	_refresh()
+	_finish_if_no_revive()
+
+
+func _finish_if_no_revive() -> void:
+	var run := _battle.run
+	if run.army.is_empty() and (not run.can_raise() or _battle.graveyard.is_empty()):
+		_on_action_pressed()
 
 
 func _play(events: Array[BattleEvent]) -> void:
@@ -388,14 +395,11 @@ func _play_bonus(event: BattleEvent) -> Tween:
 
 func _play_attack(event: BattleEvent) -> void:
 	var attacker: Card2D = _cards.get(event.unit)
-	if attacker == null:
+	var defender: Card2D = _cards.get(event.target)
+	if attacker == null or defender == null:
 		return
-	var defender: Card2D = _cards.get(event.target) if event.target != null else null
 	var point := _slot_position(ENEMY if event.side == ALLY else ALLY, event.to_column)
 	var on_impact := func() -> void:
-		if defender == null:
-			SoundManager.play_sfx(EMPTY_HIT_SFX)
-			return
 		event.target.take_damage(event.amount)
 		defender.hit(event.target.combat_hp(), _t(0.3))
 		SoundManager.play_sfx(HIT_SFX)

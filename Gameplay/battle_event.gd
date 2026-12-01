@@ -12,7 +12,7 @@ var kind: int
 var side: int
 ## SHIFT: the unit that moved. ATTACK: the attacker. DEATH: the unit that died.
 var unit: UnitState
-## ATTACK: the defender, or null when the attack hit an empty slot.
+## ATTACK: the defender.
 var target: UnitState
 ## SHIFT: the column the unit left. Otherwise: the column it happened in.
 var column: int
