@@ -1,10 +1,23 @@
 [gd_scene format=3 uid="uid://4cwl0rool5pa"]
 
 [ext_resource type="Script" path="res://Scenes/Map/map_view.gd" id="1"]
+[ext_resource type="Shader" path="res://Scenes/Card/unit_gradient.gdshader" id="2"]
+
+[sub_resource type="Gradient" id="Gradient_darius"]
+offsets = PackedFloat32Array(0, 0.6, 1)
+colors = PackedColorArray(0.13, 0.015, 0.045, 1, 0.53, 0.075, 0.145, 1, 0.86, 0.23, 0.27, 1)
+
+[sub_resource type="GradientTexture1D" id="Texture_darius"]
+gradient = SubResource("Gradient_darius")
+
+[sub_resource type="ShaderMaterial" id="Material_darius"]
+shader = ExtResource("2")
+shader_parameter/gradient_map = SubResource("Texture_darius")
 
 [node name="MapScene" type="VBoxContainer" unique_id=287062539]
 theme_override_constants/separation = 20
 script = ExtResource("1")
+darius_button_material = SubResource("Material_darius")
 
 [node name="Title" type="Label" parent="."]
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)

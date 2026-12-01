@@ -122,6 +122,11 @@ func _check_gameplay() -> void:
 	_expect(not tutorial_voice.playing, "Tutorial has no voice recording")
 	var battle_view: Node = game.get_node("World/BattleGround")
 	_check_button_art(battle_view)
+	var fast_fight := game.find_child("FastFight") as Button
+	fast_fight.button_pressed = true
+	_expect(is_equal_approx(battle_view.call("_t", 0.9), 0.3), "Fast Fight triples animation speed")
+	fast_fight.button_pressed = false
+	_expect(is_equal_approx(battle_view.call("_t", 0.9), 0.9), "Restore normal animation speed")
 	var battle: BattleState = battle_view.get("_battle")
 	var action := battle_view.get_node("HUD/Action") as Button
 	var yard_title := battle_view.get_node("Graveyard/Title") as Label
@@ -224,6 +229,8 @@ func _check_button_art(screen: Node) -> void:
 				style != null and style.texture == BUTTON_TEXTURE,
 				"%s uses the shared button art in %s state" % [button.name, state]
 			)
+		if button.has_theme_stylebox_override("normal"):
+			continue
 		var normal := button.get_theme_stylebox("normal") as StyleBoxTexture
 		var hover := button.get_theme_stylebox("hover") as StyleBoxTexture
 		_expect(
@@ -290,8 +297,18 @@ func _check_next_battle(game: Node, view: Node, recruit: UnitState) -> void:
 		"Sacrificing before the first round adds the unit and a MARK"
 	)
 	var next_yard = next_view.get_node("Graveyard")
+	var graveyard_cards: Dictionary = next_yard.get("_cards")
+	_expect(graveyard_cards[carried].call("_shown_marks") == carried.marks, "Hide the preview MARK")
 	_pointer(next_yard.card_global_position(carried), recruit_slot)
+	var raised_cards: Dictionary = next_view.get("_cards")
+	_expect(
+		raised_cards[carried].call("_shown_marks") == carried.marks - 1,
+		"Keep the revived MARK hidden while the sparks travel"
+	)
 	await _wait_for_action(next_action)
+	_expect(
+		raised_cards[carried].call("_shown_marks") == carried.marks, "Reveal the MARK on arrival"
+	)
 	_expect(
 		(
 			battle.round_number == 0
@@ -410,26 +427,41 @@ func _check_map_backgrounds(scene: PackedScene) -> void:
 		game.get_node("World/GraveyardScene/Continue").visible, "Dismiss story to start drafting"
 	)
 	var offered_definitions: Array[UnitDefinition] = []
-	var offered_tests: Array[UnitDefinition] = []
 	for unit: UnitState in game.get("_starting_graveyard"):
-		if game.test_units.has(unit.definition):
-			offered_tests.append(unit.definition)
-			continue
 		_expect(game.enemy_pool.has(unit.definition), "Starters come from the base unit pool")
 		_expect(not offered_definitions.has(unit.definition), "Starters must be distinct")
 		offered_definitions.append(unit.definition)
 	_expect(offered_definitions.size() == 4, "Offer four starters per run")
-	_expect(offered_tests == game.test_units, "Test units are offered after the draft")
 	game._show_map()
 	_expect(background.visible and background.texture == city_start, "Map must begin with city 00")
 	_expect(background.modulate != Color.WHITE, "Restore the normal map background")
 	await process_frame
 	var graph := game.get_node("Screen/MapScene/Graph") as Control
+	var regular_size := (graph.get_child(0) as Button).size
 	for button: Button in graph.get_children():
+		_expect(button.disabled == (button.get_index() != 0), "Unlock only the first fight")
+		_expect(button.size.is_equal_approx(regular_size), "Keep map buttons the same size")
 		var title := button.get_node("Title") as Label
 		_expect(title.text == button.accessibility_name, "Keep the full encounter title")
 		_expect(title.get_line_count() <= 2, "Fit %s into two lines" % title.text)
 		_expect(title.size.x <= button.size.x - 29.0, "Keep map text inside the button frame")
+		var encounter: EncounterDefinition = game.encounters[button.get_index()]
+		if encounter.is_boss:
+			if encounter.title == "Darius":
+				var material := button.material as ShaderMaterial
+				var palette := material.get_shader_parameter("gradient_map") as GradientTexture1D
+				var midtone := palette.gradient.sample(0.6)
+				_expect(midtone.r > midtone.g * 3.0, "Color Darius with a burgundy gradient")
+			else:
+				var normal := button.get_theme_stylebox("normal") as StyleBoxTexture
+				var hover := button.get_theme_stylebox("hover") as StyleBoxTexture
+				_expect(
+					(
+						normal.modulate_color.b < normal.modulate_color.r
+						and hover.modulate_color == Color.WHITE
+					),
+					"Show warm miniboss buttons normally and gray on hover"
+				)
 	var stage := 0
 	var boss_openings := [
 		"I knew I was on", "I kept pushing", "I knew I was getting", "I was exhausted"
@@ -526,7 +558,10 @@ func _check_encounter_lineups(
 	for enemy in final_battle.enemies:
 		if enemy != null:
 			names.append(enemy.title())
-	_expect(names == ["Gatekeeper", "Darius", "Inner Gatekeeper"], "Darius needs both Gatekeepers")
+	_expect(
+		names == ["Gutter Ram", "Inner Gatekeeper", "Darius", "Gatekeeper", "Rook Captain"],
+		"Keep Darius centered between his Gatekeepers and supporting units"
+	)
 
 
 func _check_battle_yard(

@@ -14,6 +14,8 @@ const MAX_DELAY := 0.25
 const TRAIL := 0.07
 
 var _color: Color
+var _target: Callable
+var _destination: Vector2
 var _sparks: Array[Dictionary] = []
 
 
@@ -26,9 +28,12 @@ static func spawn(
 	color: Color,
 	duration: float = 0.7,
 	spread: Vector2 = SPREAD,
+	target: Callable = Callable(),
 ) -> Tween:
 	var burst := RipSparks.new()
 	burst._color = color
+	burst._target = target
+	burst._destination = to
 	burst.top_level = true
 	parent.add_child(burst)
 	burst.global_position = Vector2.ZERO
@@ -65,14 +70,16 @@ func _point(spark: Dictionary, progress: float) -> Vector2:
 
 
 func _draw() -> void:
+	var drift: Vector2 = _target.call() - _destination if _target.is_valid() else Vector2.ZERO
 	for spark in _sparks:
 		var progress: float = spark["t"]
 		if progress >= 1.0:
 			continue
-		var point := _point(spark, progress)
+		var point := _point(spark, progress) + drift * progress
 		var size := lerpf(1.0, 0.6, progress)
 		if progress > 0.0:
-			var tail := _point(spark, maxf(0.0, progress - TRAIL))
+			var tail_progress := maxf(0.0, progress - TRAIL)
+			var tail := _point(spark, tail_progress) + drift * tail_progress
 			draw_line(tail, point, Color(_color, 0.5), 3.5 * size)
 		# Soft halo, bright body and a light core read as a glow on any background.
 		draw_circle(point, 13.0 * size, Color(_color, 0.22))
