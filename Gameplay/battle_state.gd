@@ -163,7 +163,7 @@ func _round_bonus(
 		UnitDefinition.Ability.ARMY_MARKS:
 			bonus = marks - unit.marks
 		UnitDefinition.Ability.OWN_MARKS:
-			bonus = 4 * unit.marks
+			bonus = 3 * unit.marks
 		UnitDefinition.Ability.ALLIES_TO_RIGHT:
 			for index in range(column + 1, COLUMN_COUNT):
 				if row[index] != null:

@@ -14,6 +14,7 @@ const UNLOCK_ALL_LEVELS := false
 @export var encounters: Array[EncounterDefinition] = []
 
 var _run: DeckRun
+var _starting_offer: Array[UnitDefinition] = []
 var _starting_graveyard: Array[UnitState] = []
 var _screen: CanvasItem
 
@@ -39,17 +40,21 @@ func _restart_run() -> void:
 
 func _start_run() -> void:
 	_run = DeckRun.new()
-	_starting_graveyard.clear()
 	# ponytail: Draw the starting offer from the same nine base units used by regular fights.
 	var pool := enemy_pool.filter(func(unit: UnitDefinition) -> bool: return unit != null)
 	pool.shuffle()
-	for unit in pool.slice(0, STARTING_OFFER_SIZE):
-		_starting_graveyard.append(UnitState.new(unit))
+	_starting_offer = pool.slice(0, STARTING_OFFER_SIZE)
+	_reset_starting_army()
 
 	var graveyard := GRAVEYARD.instantiate() as GraveyardView
 	_show_screen(graveyard)
 	graveyard.unit_dropped.connect(_on_starting_unit_dropped.bind(graveyard))
 	graveyard.continue_requested.connect(_show_map)
+	graveyard.reset_requested.connect(
+		func() -> void:
+			_reset_starting_army()
+			graveyard.display(_run, _starting_graveyard, true)
+	)
 	_story.dismissed.connect(_show_revival_tutorial.bind(graveyard), CONNECT_ONE_SHOT)
 	_story.display(
 		STORY_BOX.CEMETERY, graveyard.get_node("Background/Dimming"), STORY_BOX.CEMETERY_VOICE
@@ -59,6 +64,15 @@ func _start_run() -> void:
 func _show_revival_tutorial(graveyard: GraveyardView) -> void:
 	graveyard.display(_run, _starting_graveyard, true)
 	_story.display(STORY_BOX.REVIVAL_TUTORIAL, null, null, true)
+
+
+func _reset_starting_army() -> void:
+	_run.add_rp(_run.army.size())
+	_run.army.clear()
+	_run.starting_slots.clear()
+	_starting_graveyard.clear()
+	for definition in _starting_offer:
+		_starting_graveyard.append(UnitState.new(definition))
 
 
 func _on_starting_unit_dropped(unit: UnitState, point: Vector2, graveyard: GraveyardView) -> void:

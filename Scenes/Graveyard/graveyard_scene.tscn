@@ -109,4 +109,14 @@ offset_bottom = 1000.0
 theme_override_font_sizes/font_size = 26
 text = "Enter the city"
 
+[node name="Reset" type="Button" parent="."]
+visible = false
+offset_left = 278.0
+offset_top = 940.0
+offset_right = 538.0
+offset_bottom = 1000.0
+theme_override_font_sizes/font_size = 26
+text = "Reset"
+
 [connection signal="pressed" from="Continue" to="." method="_on_continue_pressed"]
+[connection signal="pressed" from="Reset" to="." method="_on_reset_pressed"]

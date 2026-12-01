@@ -8,6 +8,7 @@ signal unit_dragged(unit: UnitState, point: Vector2)
 signal unit_dropped(unit: UnitState, point: Vector2)
 signal drag_cancelled
 signal continue_requested
+signal reset_requested
 
 const CARD_SCENE := preload("res://Scenes/Card/card_2d.tscn")
 const MOVE_TIME := 0.35
@@ -30,6 +31,7 @@ var _cards: Dictionary = {}
 @onready var _army_slots: SlotRow = $ArmySlots
 @onready var _card_layer: Node2D = $Cards
 @onready var _continue_button: Button = $Continue
+@onready var _reset_button: Button = $Reset
 
 
 func _ready() -> void:
@@ -66,6 +68,8 @@ func display(run: DeckRun, dead: Array[UnitState], is_starting_yard: bool = fals
 	_army_slots.visible = is_starting_yard
 	_continue_button.visible = is_starting_yard
 	_continue_button.disabled = run.army.is_empty()
+	_reset_button.visible = is_starting_yard
+	_reset_button.disabled = run.army.is_empty()
 
 	var targets := {}
 	for index in dead.size():
@@ -145,7 +149,7 @@ func play_raise_sparks(unit: UnitState) -> void:
 		return
 	var rip_centre := _rip.global_position + _rip.size / 2
 	card.hide_latest_mark()
-	card.receive_mark_sparks(self, rip_centre, _rip.get_theme_color("font_color"), 0.6)
+	card.receive_mark_sparks(card, rip_centre, _rip.get_theme_color("font_color"), 0.6)
 
 
 func army_slot_at(point: Vector2) -> int:
@@ -154,3 +158,7 @@ func army_slot_at(point: Vector2) -> int:
 
 func _on_continue_pressed() -> void:
 	continue_requested.emit()
+
+
+func _on_reset_pressed() -> void:
+	reset_requested.emit()
