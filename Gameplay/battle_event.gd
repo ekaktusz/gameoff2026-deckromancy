@@ -16,7 +16,7 @@ var unit: UnitState
 var target: UnitState
 ## SHIFT: the column the unit left. Otherwise: the column it happened in.
 var column: int
-## SHIFT: destination. ATTACK: target column, which can differ in a cross-lane duel.
+## SHIFT: destination. ATTACK: target column, including redirects to a soaker.
 var to_column: int
 ## SHIFT only: this move traded places with a neighbour.
 var swapped: bool = false

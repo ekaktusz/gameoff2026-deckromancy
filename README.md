@@ -64,7 +64,8 @@ player's chosen formation. They can enter a vacant slot or swap with a bug or
 movable mammal. Each card can move once per round. Bone Ward keeps its slot.
 Doomed Jackdaw can jump over one stationary ally into a vacant slot. It dies
 when it cannot shift or land. If no column has units on both sides after shifting,
-the closest opposing pair trades blows across lanes.
+the enemies move into occupied ally lanes before attacking. A lone card on
+either side is paired with its closest opponent.
 
 Cards show their faction and ability. Blocked shift deaths resolve before stat
 bonuses, and stat changes appear above the affected cards.

@@ -301,6 +301,11 @@ func _on_action_pressed() -> void:
 	_show_blocked_shifts()
 	await _play_shifts(shifts)
 	await _play(_battle.plan_shift_deaths(shifts))
+	var engagement := _battle.shift_enemies_into_range()
+	for shift in engagement:
+		var origin := _slot_position(shift.side, shift.column)
+		FloatingText.spawn(_fx, "GERAPPAAA", NOTICE_COLOR, origin, Vector2.INF, _t(1.6))
+	await _play_shifts(engagement)
 	await _play(_battle.plan_bonuses())
 	await _play(_battle.plan_team_hp())
 	await _play(_battle.plan_attacks())

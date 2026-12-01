@@ -201,7 +201,8 @@ func _check_gameplay() -> void:
 	fallen.hp = 1
 	action.pressed.emit()
 	await _wait_for_action(action)
-	_expect(battle.round_number == 2 and battle.last_shift_count == 0, "Hound must not shift alone")
+	_expect(battle.round_number == 2 and battle.last_shift_count == 1, "Shift the lone enemy")
+	_expect(popups.count("GERAPPAAA") == 1, "Announce the forced shift")
 	_expect(popups.count("+2/+0") == 1, "The second graveyard bonus must show its full amount")
 	_expect(battle.enemies_defeated() and battle.run.rp == 3, "Last enemy death must award RiP")
 	_expect(battle.graveyard.has(fallen) and fallen.marks == 1, "Fallen ally must enter the yard")
