@@ -11,13 +11,11 @@ const INTRO := (
 )
 const CEMETERY := (
 	"I got some of the [mark]Power[/mark]. I am a necromancer born from the last drop of the "
-	+ "[mark]Water of Life[/mark]. I can twist the forms of the living\n\n"
-	+ "[mark]YOU CAN RESURRECT CREATURES BY SPENDING RESURRECTION POINTS (RiP)[/mark]"
+	+ "[mark]Water of Life[/mark]. I can twist the forms of the living"
 )
-const FIRST_FIGHT := (
-	"Every creature has its own unique ability. They are [mark]shifting[/mark]. "
-	+ "You collect [mark]RiP[/mark] by defeating enemies. You can [mark]revive[/mark] any "
-	+ "defeated creature. You can rearrange your army position at the beginning of each encounter."
+const REVIVAL_TUTORIAL := (
+	"[mark]Revive[/mark] creatures from the [mark]Graveyard[/mark] by dragging them to your side. "
+	+ "One creature will cost you 1 RiP point."
 )
 const AFTER_BOSS := [
 	(
@@ -54,22 +52,14 @@ var _backdrop: CanvasItem
 var _backdrop_modulate: Color
 var _fade: Tween
 
-@onready var _margin: MarginContainer = $Margin
 @onready var _panel: PanelContainer = $Margin/Panel
 @onready var _copy: RichTextLabel = $Margin/Panel/Content/Copy
 @onready var _voice: AudioStreamPlayer = $Voice
 
 
-func display(
-	text: String, backdrop: CanvasItem, voice: AudioStream = null, centered: bool = false
-) -> void:
+func display(text: String, backdrop: CanvasItem, voice: AudioStream = null) -> void:
 	var mark_tag := "[color=#%s]" % Card2D.MARK_COLOR.to_html(false)
 	_copy.text = text.replace("[mark]", mark_tag).replace("[/mark]", "[/color]")
-	_margin.add_theme_constant_override("margin_left", 0 if centered else 40)
-	_margin.add_theme_constant_override("margin_top", 0 if centered else 32)
-	var alignment := Control.SIZE_SHRINK_CENTER if centered else Control.SIZE_SHRINK_BEGIN
-	_panel.size_flags_horizontal = alignment
-	_panel.size_flags_vertical = alignment
 	_backdrop = backdrop
 	if _backdrop != null:
 		_backdrop_modulate = _backdrop.modulate

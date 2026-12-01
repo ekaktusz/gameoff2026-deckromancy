@@ -14,6 +14,8 @@ var starting_slots: Dictionary[UnitState, int] = {}
 var rp: int = STARTING_RP
 var cleared_encounters: Array[EncounterDefinition] = []
 var defeated: bool = false
+var battle_tips_open := true
+var battle_tip_index := 0
 var _lineups: Dictionary[EncounterDefinition, Array] = {}
 
 

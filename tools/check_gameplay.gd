@@ -70,6 +70,11 @@ func _check_gameplay() -> void:
 	await _dismiss_story(game)
 	await _dismiss_story(game)
 	var yard = game.get_node("World/GraveyardScene")
+	var run: DeckRun = game.get("_run")
+	var first_offer: UnitState = game.get("_starting_graveyard")[0]
+	_pointer(yard.card_global_position(first_offer), yard.get_node("ArmySlots").slot_position(0))
+	_expect(run.army.is_empty(), "Show the graveyard instructions before the first revival")
+	await _dismiss_story(game)
 	_check_button_art(game)
 	var offer: Dictionary[UnitDefinition, UnitState] = {}
 	for unit: UnitState in game.get("_starting_graveyard"):
@@ -79,7 +84,6 @@ func _check_gameplay() -> void:
 	var yard_rip := yard.get_node("RiP") as Label
 	_expect(yard_rip.is_visible_in_tree() and yard_rip.text == "RiP  3/5", "Show the starting RiP")
 	var first_card: Vector2 = yard.card_global_position(starters[0])
-	var run: DeckRun = game.get("_run")
 	_pointer(first_card, first_card)
 	_expect(run.army.is_empty(), "Clicking a starting card must not raise it")
 	_expect(continue_button.disabled, "An empty army cannot enter the city")
@@ -117,10 +121,10 @@ func _check_gameplay() -> void:
 	preview.free()
 	button.pressed.emit()
 	_expect(not game.get_node("MapBackground").visible, "Map background must hide in battle")
-	_expect(_story_text(game).begins_with("Every creature"), "Show the first fight tutorial")
-	var tutorial_voice := game.get_node("StoryBox/Voice") as AudioStreamPlayer
-	_expect(not tutorial_voice.playing, "Tutorial has no voice recording")
+	_expect(not game.get_node("StoryBox").visible, "Enter the first fight without a story box")
 	var battle_view: Node = game.get_node("World/BattleGround")
+	_expect(battle_view.can_process(), "Battle tips must not pause combat")
+	await _check_battle_tips(battle_view)
 	_check_button_art(battle_view)
 	var fast_fight := game.find_child("FastFight") as Button
 	fast_fight.button_pressed = true
@@ -145,24 +149,6 @@ func _check_gameplay() -> void:
 	)
 	var battle_tint := battle_art.self_modulate
 	_expect(battle_tint != Color.WHITE, "Keep the battle background dimmed")
-	_expect(not battle_view.can_process(), "Block battle input during the tutorial")
-	await process_frame
-	var tutorial_panel := game.get_node("StoryBox/Margin/Panel") as Control
-	var panel_center := tutorial_panel.get_global_rect().get_center()
-	var screen_center := root.get_visible_rect().get_center()
-	_expect(
-		panel_center.distance_to(screen_center) <= 1.0,
-		"Center the battle tutorial (%s vs %s)" % [panel_center, screen_center]
-	)
-	var action_point := action.get_global_rect().get_center()
-	_pointer(action_point, action_point)
-	_expect(
-		battle.round_number == 0 and game.get_node("StoryBox").visible,
-		"A click behind the tutorial cannot start combat or dismiss the story"
-	)
-	await _dismiss_story(game)
-	_expect(battle_view.can_process(), "Restore battle input after dismissing")
-	_expect(battle_art.self_modulate == battle_tint, "Keep the same battle tint after dismissing")
 	var recruit := battle.enemies[1]
 	var cards: Dictionary = battle_view.get("_cards")
 	var enemy_ability := cards[battle.enemies[2]].get_node("Ability") as Label
@@ -221,6 +207,34 @@ func _check_gameplay() -> void:
 	quit(int(_failed))
 
 
+func _check_battle_tips(battle_view: Node) -> void:
+	var tips := battle_view.get_node("HUD/BattleTips")
+	var panel := tips.get_node("Panel") as PanelContainer
+	var copy := panel.get_node("Content/Copy") as RichTextLabel
+	var counter := panel.get_node("Content/Navigation/Counter") as Label
+	var previous := panel.get_node("Content/Navigation/Previous") as Button
+	var next := panel.get_node("Content/Navigation/Next") as Button
+	var toggle := tips.get_node("Toggle") as Button
+	await process_frame
+	_expect(panel.visible and toggle.text == "Hide Tips", "Show tips on the first battle")
+	_expect(previous.disabled and copy.get_parsed_text().contains("Attack"), "Start at tip one")
+	for page in range(1, 10):
+		_expect(counter.text == "%d/9" % page, "Show tip page %d" % page)
+		_expect(copy.size.y >= copy.get_content_height(), "Fit tip %d in its panel" % page)
+		if page < 9:
+			_pointer(next.get_global_rect().get_center(), next.get_global_rect().get_center())
+			await process_frame
+	_expect(next.disabled and copy.get_parsed_text().begins_with("Thanks"), "Reach the last tip")
+	previous.pressed.emit()
+	_expect(counter.text == "8/9", "Navigate backwards")
+	var toggle_point := toggle.get_global_rect().get_center()
+	_pointer(toggle_point, toggle_point)
+	_expect(not panel.visible and toggle.text == "Show Tips", "Collapse tips to the toggle")
+	_pointer(toggle_point, toggle_point)
+	_expect(panel.visible and counter.text == "8/9", "Reopen tips on the same page")
+	toggle.pressed.emit()
+
+
 func _check_button_art(screen: Node) -> void:
 	for button: Button in screen.find_children("*", "Button", true, false):
 		for state in [&"normal", &"hover", &"pressed", &"hover_pressed", &"disabled"]:
@@ -258,8 +272,13 @@ func _check_next_battle(game: Node, view: Node, recruit: UnitState) -> void:
 	_expect(_card_gradient(preview) == recruit.portrait_gradient, "Map shows the recruited palette")
 	_check_stat_color(preview, Color.GOLD)
 	game.get_node("Screen/MapScene/Graph").get_child(1).pressed.emit()
-	_expect(not game.get_node("StoryBox").visible, "Tutorial appears only in the first fight")
+	_expect(not game.get_node("StoryBox").visible, "No story tutorial in later fights")
 	var next_view := game.get_node("World/BattleGround") as Node2D
+	var tips := next_view.get_node("HUD/BattleTips")
+	_expect(not tips.get_node("Panel").visible, "Remember collapsed tips across battles")
+	_expect(
+		tips.get_node("Panel/Content/Navigation/Counter").text == "8/9", "Remember the tip page"
+	)
 	var battle: BattleState = next_view.get("_battle")
 	var cards: Dictionary = next_view.get("_cards")
 	_expect(
@@ -403,7 +422,7 @@ func _check_map_backgrounds(scene: PackedScene) -> void:
 	_expect(_story_text(game).begins_with("I got some"), "Show the cemetery story next")
 	_check_story_voice(voice, "02_cemetery.ogg")
 	_expect(
-		_story_text(game).contains("RESURRECTION POINTS (RiP)"), "Show resurrection instructions"
+		not _story_text(game).contains("RESURRECTION POINTS"), "Remove the old resurrection line"
 	)
 	_expect(not background.visible, "City background must be hidden in the starting graveyard")
 	var yard_art := game.get_node("World/GraveyardScene/Background") as Sprite2D
@@ -421,6 +440,18 @@ func _check_map_backgrounds(scene: PackedScene) -> void:
 	_expect(not game.get_node("World/GraveyardScene/Continue").visible, "Story comes before draft")
 	await _dismiss_story(game)
 	_expect(not voice.playing, "Stop the cemetery voice after fading")
+	_expect(
+		(
+			_story_text(game)
+			== (
+				"Revive creatures from the Graveyard by dragging them to your side. "
+				+ "One creature will cost you 1 RiP point."
+			)
+		),
+		"Show the new revival tutorial in the cemetery"
+	)
+	_expect(copy.text.contains("[color=#%s]Graveyard[/color]" % mark_color), "Highlight Graveyard")
+	await _dismiss_story(game)
 	_expect(is_equal_approx(music.volume_linear, normal_music), "Restore music after the story")
 	_expect(yard_art.modulate != Color.WHITE, "Restore the shared dimming for both cemetery layers")
 	_expect(
@@ -520,6 +551,7 @@ func _check_map_backgrounds(scene: PackedScene) -> void:
 		"Options restarts the run and unpauses the game"
 	)
 	_expect(_story_text(game).begins_with("I got some"), "Restart from the cemetery")
+	await _dismiss_story(game)
 	await _dismiss_story(game)
 	game._show_map()
 	_expect(background.texture == city_start, "A new run must restore city 00")

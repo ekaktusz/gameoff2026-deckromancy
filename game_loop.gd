@@ -49,10 +49,13 @@ func _start_run() -> void:
 	_show_screen(graveyard)
 	graveyard.unit_dropped.connect(_on_starting_unit_dropped.bind(graveyard))
 	graveyard.continue_requested.connect(_show_map)
-	_story.dismissed.connect(
-		graveyard.display.bind(_run, _starting_graveyard, true), CONNECT_ONE_SHOT
-	)
+	_story.dismissed.connect(_show_revival_tutorial.bind(graveyard), CONNECT_ONE_SHOT)
 	_story.display(STORY_BOX.CEMETERY, graveyard.get_node("Background"), STORY_BOX.CEMETERY_VOICE)
+
+
+func _show_revival_tutorial(graveyard: GraveyardView) -> void:
+	graveyard.display(_run, _starting_graveyard, true)
+	_story.display(STORY_BOX.REVIVAL_TUTORIAL, null)
 
 
 func _on_starting_unit_dropped(unit: UnitState, point: Vector2, graveyard: GraveyardView) -> void:
@@ -126,12 +129,6 @@ func _start_battle(encounter: EncounterDefinition) -> void:
 	_show_screen(battle_view)
 	battle_view.display(battle)
 	battle_view.finished.connect(_on_battle_finished.bind(encounter))
-	if _run.cleared_encounters.is_empty():
-		battle_view.process_mode = Node.PROCESS_MODE_DISABLED
-		_story.dismissed.connect(
-			func() -> void: battle_view.process_mode = Node.PROCESS_MODE_INHERIT, CONNECT_ONE_SHOT
-		)
-		_story.display(STORY_BOX.FIRST_FIGHT, null, null, true)
 
 
 func _on_battle_finished(won: bool, encounter: EncounterDefinition) -> void:
