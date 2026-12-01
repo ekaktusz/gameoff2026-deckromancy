@@ -70,11 +70,38 @@ func _init(expect: Callable) -> void:
 
 func run() -> void:
 	_check_target_shifts()
+	_check_engagement_shifts()
 	_check_soak_damage()
 	_check_team_hp()
 	_check_extra_strikes()
 	_check_faction_bonuses()
 	_check_faction_damage()
+
+
+func _check_engagement_shifts() -> void:
+	var run := DeckRun.new()
+	var first := UnitState.new(_test_unit(1, 10))
+	var second := UnitState.new(_test_unit(2, 10))
+	run.army.assign([first, second])
+	var encounter := EncounterDefinition.new()
+	encounter.enemies.assign([BONE_WARD, _test_unit(1, 10)])
+	var battle := _formation(run, encounter, [null, null, null, first, second])
+	var ward := battle.enemies[1]
+	var other := battle.enemies[2]
+	_expect.call(battle.plan_attacks().is_empty(), "Do not attack across empty lanes")
+	var shifts := battle.shift_enemies_into_range()
+	_expect.call(shifts.size() == 2, "Move both enemies into range")
+	_expect.call(battle.enemies == [null, null, null, ward, other], "Keep the enemy row order")
+	_expect.call(battle.allies[3] == first and battle.allies[4] == second, "Keep ally positions")
+	var attacks := _attacks_from(battle.plan_attacks(), BattleEvent.Side.ALLY)
+	_expect.call(
+		(
+			attacks.size() == 2
+			and attacks.all(func(hit: BattleEvent) -> bool: return hit.column == hit.to_column)
+		),
+		"Attack straight ahead after the shift"
+	)
+	_expect.call(battle.shift_enemies_into_range().is_empty(), "Keep a formation already in range")
 
 
 func _check_target_shifts() -> void:

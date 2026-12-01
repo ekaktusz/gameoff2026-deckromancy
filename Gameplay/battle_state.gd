@@ -173,8 +173,37 @@ func _round_bonus(
 	return bonus
 
 
-## Plans attacks from the current formations. If all lanes are open, the
-## nearest opposing pair trades blows across lanes to keep the fight moving.
+## If no units face each other, move enemies to occupied ally lanes in row order.
+func shift_enemies_into_range() -> Array[BattleEvent]:
+	var shifts: Array[BattleEvent] = []
+	var ally_columns: Array[int] = []
+	var enemy_columns: Array[int] = []
+	for column in COLUMN_COUNT:
+		if allies[column] != null:
+			if enemies[column] != null:
+				return shifts
+			ally_columns.append(column)
+		if enemies[column] != null:
+			enemy_columns.append(column)
+	var pairs := mini(ally_columns.size(), enemy_columns.size())
+	if pairs == 1:
+		var choices := ally_columns if enemy_columns.size() == 1 else enemy_columns
+		var target := enemy_columns[0] if enemy_columns.size() == 1 else ally_columns[0]
+		choices.sort_custom(
+			func(a: int, b: int) -> bool: return absi(a - target) < absi(b - target)
+		)
+	for index in pairs:
+		var from := enemy_columns[index]
+		var to := ally_columns[index]
+		var unit := enemies[from]
+		enemies[from] = null
+		enemies[to] = unit
+		shifts.append(_shift_event(BattleEvent.Side.ENEMY, unit, from, to))
+	last_shift_count += shifts.size()
+	return shifts
+
+
+## Plans attacks from the current formations.
 ## While a SOAK_DAMAGE unit lives, every hit on its side lands on it instead.
 ## Damage adds up over the round, so a unit hit twice dies once, and units that
 ## already fell this round neither attack nor get hit again.
@@ -184,24 +213,11 @@ func plan_attacks() -> Array[BattleEvent]:
 		return events
 	var damage: Dictionary[UnitState, int] = {}
 	var dead: Dictionary[UnitState, bool] = {}
-	var cross_lane := _cross_lane_pair()
-	var cross_dueled := false
 	for column in COLUMN_COUNT:
 		var ally := _alive(allies[column], dead)
 		var enemy := _alive(enemies[column], dead)
-		if column == cross_lane.x:
-			if ally != null:
-				_plan_duel(column, cross_lane.y, events, damage, dead)
-				cross_dueled = true
-			elif cross_lane.y < column and _alive(enemies[cross_lane.y], dead) != null:
-				# The cross-lane ally fell before its duel; its partner strikes alone.
-				_plan_solo(cross_lane.y, false, events, damage, dead)
-		elif column == cross_lane.y:
-			var duel_ahead := cross_lane.x > column and _alive(allies[cross_lane.x], dead) != null
-			if enemy != null and not cross_dueled and not duel_ahead:
-				_plan_solo(column, false, events, damage, dead)
-		elif ally != null and enemy != null:
-			_plan_duel(column, column, events, damage, dead)
+		if ally != null and enemy != null:
+			_plan_duel(column, events, damage, dead)
 		elif ally != null:
 			_plan_solo(column, true, events, damage, dead)
 		elif enemy != null:
@@ -227,14 +243,13 @@ func _plan_solo(
 ## Both sides strike before anyone falls, so a defender killed by the attack
 ## still retaliates.
 func _plan_duel(
-	ally_column: int,
-	enemy_column: int,
+	column: int,
 	events: Array[BattleEvent],
 	damage: Dictionary[UnitState, int],
 	dead: Dictionary[UnitState, bool],
 ) -> void:
-	var attack := _plan_strike(ally_column, enemy_column, true, events, damage, dead)
-	var retaliation := _plan_strike(enemy_column, ally_column, false, events, damage, dead)
+	var attack := _plan_strike(column, column, true, events, damage, dead)
+	var retaliation := _plan_strike(column, column, false, events, damage, dead)
 	_plan_deaths([attack, retaliation], events, damage, dead)
 
 
@@ -317,22 +332,6 @@ func _plan_deaths(
 		events.append(
 			BattleEvent.new(BattleEvent.Kind.DEATH, target_side, target, strike.to_column)
 		)
-
-
-func _cross_lane_pair() -> Vector2i:
-	var closest := Vector2i(-1, -1)
-	var distance := COLUMN_COUNT
-	for ally_column in COLUMN_COUNT:
-		if allies[ally_column] == null:
-			continue
-		if enemies[ally_column] != null:
-			return Vector2i(-1, -1)
-		for enemy_column in COLUMN_COUNT:
-			var gap := absi(enemy_column - ally_column)
-			if enemies[enemy_column] != null and gap < distance:
-				closest = Vector2i(ally_column, enemy_column)
-				distance = gap
-	return closest
 
 
 ## Returns the actual RiP gained at the time of death.
