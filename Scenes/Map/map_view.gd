@@ -21,7 +21,12 @@ const CARD_SCENE := preload("res://Scenes/Card/card_2d.tscn")
 const ACTIVE_PATH := Color(0.84, 0.66, 0.41)
 const FUTURE_PATH := Color(0.27, 0.24, 0.21)
 const LANE_HEIGHT := 88.0
+const VINE_HEIGHT := 18.0
+const BOSS_BUTTON_WIDTH := 124.0
+const SKIPPED_LOCATION_TINT := Color(0.57, 0.57, 0.57, 1)
+
 @export var darius_button_material: ShaderMaterial
+@export var visited_path_texture: Texture2D
 
 var _route: Array[EncounterDefinition] = []
 var _available: Array[EncounterDefinition] = []
@@ -56,12 +61,17 @@ func display(
 	elif available.is_empty():
 		_title.text = "The city is yours"
 
+	var last_cleared := route.find(_cleared.back()) if not _cleared.is_empty() else -1
+	var last_cleared_stage := _stage(route[last_cleared], last_cleared) if last_cleared >= 0 else 0
 	for index in route.size():
 		var encounter := route[index]
-		_stage_count = maxi(_stage_count, _stage(encounter, index))
+		var stage := _stage(encounter, index)
+		_stage_count = maxi(_stage_count, stage)
 		var button := EncounterButton.new()
 		button.accessibility_name = encounter.title
 		button.disabled = not available.has(encounter)
+		if button.disabled and stage <= last_cleared_stage and not _cleared.has(encounter):
+			button.modulate = SKIPPED_LOCATION_TINT
 		_graph.add_child(button)
 		var is_darius := encounter.is_boss and encounter.title == "Darius"
 		if is_darius:
@@ -142,6 +152,8 @@ func _layout_route() -> void:
 		return
 	var stage_width := _graph.size.x / _stage_count
 	var base_size := Vector2(minf(stage_width - 6.0, 220.0), 66.0)
+	var boss_width := minf(base_size.x, BOSS_BUTTON_WIDTH)
+	var boss_size := Vector2(boss_width, boss_width * 0.9)
 	for index in _route.size():
 		var encounter := _route[index]
 		var button: Button = _nodes[encounter]
@@ -149,7 +161,7 @@ func _layout_route() -> void:
 			(_stage(encounter, index) - 0.5) * stage_width,
 			_graph.size.y / 2.0 + encounter.map_lane * LANE_HEIGHT
 		)
-		button.size = base_size
+		button.size = boss_size if encounter.is_boss else base_size
 		button.position = centre - button.size / 2.0
 	_graph.queue_redraw()
 
@@ -157,18 +169,30 @@ func _layout_route() -> void:
 func _draw_paths() -> void:
 	for encounter in _route:
 		var start: Button = _nodes[encounter]
+		var from := start.position + start.size / 2.0
+		var cleared_index := _cleared.find(encounter)
 		for next in DeckRun.route_successors(encounter, _route):
 			var end: Button = _nodes.get(next)
 			if end == null:
 				continue
-			var active := _cleared.has(encounter) and (_cleared.has(next) or _available.has(next))
-			_graph.draw_line(
-				start.position + start.size / 2.0,
-				end.position + end.size / 2.0,
-				ACTIVE_PATH if active else FUTURE_PATH,
-				3.0,
-				true
+			var to := end.position + end.size / 2.0
+			var visited := (
+				cleared_index >= 0
+				and cleared_index + 1 < _cleared.size()
+				and _cleared[cleared_index + 1] == next
 			)
+			if visited:
+				var path := to - from
+				_graph.draw_set_transform(from, path.angle())
+				_graph.draw_texture_rect(
+					visited_path_texture,
+					Rect2(0, -VINE_HEIGHT / 2.0, path.length(), VINE_HEIGHT),
+					false
+				)
+				_graph.draw_set_transform(Vector2.ZERO)
+			else:
+				var active := cleared_index >= 0 and _available.has(next)
+				_graph.draw_line(from, to, ACTIVE_PATH if active else FUTURE_PATH, 3.0, true)
 
 
 func _on_retry_pressed() -> void:
