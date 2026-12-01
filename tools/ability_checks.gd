@@ -10,6 +10,32 @@ const ROOK_CAPTAIN := preload("res://Gameplay/Units/rook_captain.tres")
 var _expect: Callable
 
 
+static func pointer(
+	viewport: Viewport, from: Vector2, to: Vector2, double_click: bool, touch: bool, canceled: bool
+) -> void:
+	var device := InputEvent.DEVICE_ID_EMULATION if touch else 0
+	var press := InputEventMouseButton.new()
+	press.device = device
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.button_mask = MOUSE_BUTTON_MASK_LEFT
+	press.pressed = true
+	press.double_click = double_click
+	press.position = from
+	viewport.push_input(press, true)
+	if from != to:
+		var move := InputEventMouseMotion.new()
+		move.device = device
+		move.button_mask = MOUSE_BUTTON_MASK_LEFT
+		move.position = to
+		viewport.push_input(move, true)
+	var release := InputEventMouseButton.new()
+	release.device = device
+	release.button_index = MOUSE_BUTTON_LEFT
+	release.position = to
+	release.canceled = canceled
+	viewport.push_input(release, true)
+
+
 func _init(expect: Callable) -> void:
 	_expect = expect
 

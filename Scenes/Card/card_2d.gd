@@ -321,6 +321,9 @@ func _input(event: InputEvent) -> void:
 	if button == null or button.button_index != MOUSE_BUTTON_LEFT or button.pressed:
 		return
 	get_viewport().set_input_as_handled()
+	if button.device == InputEvent.DEVICE_ID_EMULATION and button.is_canceled():
+		_cancel_pointer()
+		return
 	_pressed = false
 	if _dragging:
 		_dragging = false
