@@ -78,6 +78,7 @@ func _check_gameplay() -> void:
 	_expect(run.army.is_empty(), "Show the graveyard instructions before the first revival")
 	await _dismiss_story(game)
 	_check_button_art(game)
+	ABILITY_CHECKS.check_draft_reset(yard, run, game.get("_starting_graveyard"), _expect)
 	var offer: Dictionary[UnitDefinition, UnitState] = {}
 	for unit: UnitState in game.get("_starting_graveyard"):
 		offer[unit.definition] = unit
@@ -653,14 +654,12 @@ func _check_encounter_lineups(
 ) -> void:
 	_expect(pool.size() == 9, "The random pool must contain the nine basic units")
 	var run := DeckRun.new()
-	var escorts := 2
 	for encounter in route:
 		var preview := run.enemy_lineup(encounter, pool)
 		var battle := BattleState.new(run, encounter, pool)
 		if encounter.grants_rip_slot:
-			_expect(battle.enemies_remaining() == escorts + 1, "Gatekeeper escort count")
+			_expect(battle.enemies_remaining() == 5, "Gatekeeper and four random escorts")
 			_expect(battle.enemies[2].definition == encounter.enemies[0], "Center the boss")
-			escorts += 1
 		elif not encounter.is_boss:
 			_expect(encounter.enemies.is_empty(), "Regular fights draw their entire lineup")
 			_expect(preview.size() == encounter.random_enemy_count, "Random count")
@@ -901,7 +900,7 @@ func _check_abilities() -> void:
 		event.unit.set_battle_bonus(event.amount)
 	_expect(run.army[0].battle_bonus == 1, "Silt Guard counts graveyard cards")
 	_expect(run.army[1].battle_bonus == 2, "Shell Mender counts only its allies' MARKs")
-	_expect(run.army[2].battle_bonus == 8, "Carapace Hexer gains four per own MARK")
+	_expect(run.army[2].battle_bonus == 6, "Carapace Hexer gains three per own MARK")
 
 	var silt_guard := run.army[0]
 	silt_guard.take_damage(2)

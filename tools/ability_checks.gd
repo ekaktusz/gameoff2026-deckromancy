@@ -36,6 +36,34 @@ static func pointer(
 	viewport.push_input(release, true)
 
 
+static func check_draft_reset(yard: Node, run: DeckRun, offer: Array, expect: Callable) -> void:
+	var reset := yard.get_node("Reset") as Button
+	var slots = yard.get_node("ArmySlots")
+	var definitions := offer.map(func(unit: UnitState) -> UnitDefinition: return unit.definition)
+	expect.call(reset.visible and reset.disabled, "Show Reset when drafting, initially disabled")
+	pointer(
+		yard.get_viewport(),
+		yard.card_global_position(offer[0]),
+		slots.slot_position(0),
+		false,
+		false,
+		false
+	)
+	expect.call(
+		not reset.disabled and run.rp == DeckRun.STARTING_RP - 1, "Enable Reset after raising"
+	)
+	reset.pressed.emit()
+	expect.call(run.army.is_empty() and run.starting_slots.is_empty(), "Clear the starting army")
+	expect.call(run.rp == DeckRun.STARTING_RP, "Refund the starting RiP")
+	expect.call(
+		offer.map(func(unit: UnitState) -> UnitDefinition: return unit.definition) == definitions,
+		"Restore the same cards in their original order"
+	)
+	expect.call(
+		offer.all(func(unit: UnitState) -> bool: return unit.marks == 0), "Undo revival MARKs"
+	)
+
+
 func _init(expect: Callable) -> void:
 	_expect = expect
 
