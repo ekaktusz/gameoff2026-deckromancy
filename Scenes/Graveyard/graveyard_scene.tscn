@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://Scenes/Graveyard/graveyard_view.gd" id="1"]
-[ext_resource type="Texture2D" path="res://assets/backgrounds/temeto_00.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/backgrounds/temeto.png" id="2"]
 
 [ext_resource type="Script" path="res://Scenes/BattleGround/slot_row.gd" id="3"]
 [ext_resource type="Texture2D" path="res://assets/backgrounds/temeto_00_noveny.png" id="4"]

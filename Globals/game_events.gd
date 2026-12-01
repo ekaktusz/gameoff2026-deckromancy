@@ -3,9 +3,12 @@ extends Node
 @warning_ignore("unused_signal")
 signal menu_back_pressed
 
+enum RunResult { NONE, WIN, LOSE }
+
 const BUTTON_VARIATIONS: Array[StringName] = [&"Button", &"MirroredButton", &"RotatedButton"]
 
 var fast_fight := false
+var run_result := RunResult.NONE
 
 
 func _ready() -> void:

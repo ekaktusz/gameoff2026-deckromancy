@@ -19,6 +19,8 @@ func run() -> void:
 	_check_soak_damage()
 	_check_team_hp()
 	_check_extra_strikes()
+	_check_faction_bonuses()
+	_check_faction_damage()
 
 
 func _check_target_shifts() -> void:
@@ -75,7 +77,7 @@ func _check_target_shifts() -> void:
 	)
 
 	# Inner Gatekeeper swaps with the hound in front of the ally with the most attack;
-	# the hound grows from the swap and the rook re-counts the allies to its right.
+	# the rook re-counts the allies to its right.
 	run = DeckRun.new()
 	var mighty := UnitState.new(_test_unit(12, 5))
 	var sturdy := UnitState.new(_test_unit(1, 30))
@@ -96,9 +98,9 @@ func _check_target_shifts() -> void:
 		if event.unit == enemy_hound:
 			hound_move = event
 	_expect.call(hound_move != null and hound_move.swapped, "The displaced card moves as a swap")
-	for event in battle.plan_bonuses(shifts):
+	for event in battle.plan_bonuses():
 		event.unit.set_battle_bonus(event.amount)
-	_expect.call(enemy_hound.battle_bonus == 1, "A swap by a boss triggers +1/+1 on swap")
+	_expect.call(enemy_hound.battle_bonus == 0, "A swap does not boost a lone mammal")
 	var rook_column := battle.enemies.find(enemy_rook)
 	var right_of_rook := 0
 	for column in range(rook_column + 1, BattleState.COLUMN_COUNT):
@@ -139,6 +141,11 @@ func _check_soak_damage() -> void:
 	_expect.call(
 		retaliation.size() == 1 and retaliation[0].target == facing,
 		"The guard beside the Lord still retaliates"
+	)
+	battle.enemies[2] = null
+	hits = _attacks_from(battle.plan_attacks(), BattleEvent.Side.ALLY)
+	_expect.call(
+		hits.size() == 1 and hits[0].unit == facing, "An empty lane generates no attack event"
 	)
 
 	# Once the soaker falls mid-round, later attacks hit their own lanes again.
@@ -230,6 +237,75 @@ func _check_extra_strikes() -> void:
 		func(event: BattleEvent) -> bool: return event.kind == BattleEvent.Kind.DEATH
 	)
 	_expect.call(deaths.size() == 1, "The struck enemy dies once")
+
+
+func _check_faction_bonuses() -> void:
+	var ash_definition := load("res://Gameplay/Units/ash_crow.tres") as UnitDefinition
+	var crow := UnitState.new(ash_definition)
+	var rook := UnitState.new(ROOK_CAPTAIN)
+	var hound := UnitState.new(GRAVE_HOUND)
+	var ward := UnitState.new(BONE_WARD)
+	var poop := UnitState.new(BONE_WARD)
+	for mark in UnitState.POOP_MARKS:
+		poop.revive()
+	var run := DeckRun.new()
+	run.army.assign([crow, rook, hound, ward, poop])
+	var encounter := EncounterDefinition.new()
+	encounter.enemies.assign([ash_definition, DOOMED_JACKDAW])
+	var battle := _formation(run, encounter, [crow, rook, hound, ward, poop])
+	var enemy_crow := battle.enemies[1]
+	var jackdaw := battle.enemies[2]
+	var gifts := battle.plan_team_hp()
+	_expect.call(gifts.size() == 2, "Ash Crow gives HP only to other birds on its side")
+	for event in gifts:
+		battle.apply_heal(event)
+	_expect.call(rook.hp == ROOK_CAPTAIN.hp + 2, "The allied bird gains 2 HP")
+	_expect.call(jackdaw.hp == DOOMED_JACKDAW.hp + 2, "The enemy bird gains 2 HP")
+	_expect.call(crow.hp == ash_definition.hp and enemy_crow.hp == crow.hp, "No self-buff")
+
+	for event in battle.plan_bonuses():
+		event.unit.set_battle_bonus(event.amount)
+	_expect.call(
+		hound.combat_attack() == GRAVE_HOUND.attack + 1 and hound.combat_hp() == GRAVE_HOUND.hp + 2,
+		"The Hound gains +1/+2 from the Ward alone"
+	)
+	battle.apply_death(battle.sacrifice(3))
+	for event in battle.plan_bonuses():
+		event.unit.set_battle_bonus(event.amount)
+	_expect.call(
+		hound.combat_attack() == GRAVE_HOUND.attack and hound.combat_hp() == GRAVE_HOUND.hp,
+		"The Hound loses the bonus after its mammal ally dies"
+	)
+
+
+func _check_faction_damage() -> void:
+	var ram := load("res://Gameplay/Units/gutter_ram.tres") as UnitDefinition
+	var target := _test_unit(1, 50)
+	var encounter := EncounterDefinition.new()
+	encounter.enemies.append(target)
+	for attacker: UnitDefinition in [BONE_WARD, ram]:
+		var unit := UnitState.new(attacker)
+		var run := DeckRun.new()
+		run.army.append(unit)
+		var battle := _formation(run, encounter, [null, null, unit, null, null])
+		for faction in [UnitDefinition.Faction.BIRD, UnitDefinition.Faction.BUG]:
+			target.faction = faction
+			var expected_damage := attacker.attack
+			if attacker == BONE_WARD and faction == UnitDefinition.Faction.BIRD:
+				expected_damage *= 2
+			if attacker == ram and faction == UnitDefinition.Faction.BUG:
+				expected_damage += 4
+			var hits := _attacks_from(battle.plan_attacks(), BattleEvent.Side.ALLY)
+			_expect.call(
+				hits[0].amount == expected_damage, "Match damage to the defender's faction"
+			)
+		for mark in UnitState.POOP_MARKS:
+			unit.revive()
+		target.faction = (
+			UnitDefinition.Faction.BIRD if attacker == BONE_WARD else UnitDefinition.Faction.BUG
+		)
+		var hits := _attacks_from(battle.plan_attacks(), BattleEvent.Side.ALLY)
+		_expect.call(hits[0].amount == 1, "A Poop Warrior has no faction damage bonus")
 
 
 func _attacks_from(events: Array[BattleEvent], side: int) -> Array[BattleEvent]:

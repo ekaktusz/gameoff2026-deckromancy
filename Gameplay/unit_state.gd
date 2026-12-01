@@ -27,6 +27,10 @@ func is_poop_warrior(after_revival: bool = false) -> bool:
 	return marks + int(after_revival) >= POOP_MARKS
 
 
+func faction() -> UnitDefinition.Faction:
+	return UnitDefinition.Faction.NONE if is_poop_warrior() else definition.faction
+
+
 func revival_stats() -> Vector2i:
 	var base_stats := Vector2(definition.attack, definition.hp)
 	match marks:
@@ -57,10 +61,8 @@ func combat_hp() -> int:
 
 
 func set_battle_bonus(amount: int) -> void:
-	if definition.bonus_raises_hp():
-		bonus_hp = clampi(bonus_hp + amount - battle_bonus, 0, amount)
-	else:
-		bonus_hp = 0
+	var hp_per_attack := definition.bonus_hp_per_attack()
+	bonus_hp = clampi(bonus_hp + (amount - battle_bonus) * hp_per_attack, 0, amount * hp_per_attack)
 	battle_bonus = amount
 
 

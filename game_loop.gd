@@ -4,6 +4,7 @@ const GRAVEYARD := preload("res://Scenes/Graveyard/graveyard_scene.tscn")
 const MAP := preload("res://Scenes/Map/map_scene.tscn")
 const BATTLE := preload("res://Scenes/BattleGround/battle_ground.tscn")
 const STORY_BOX := preload("res://Scenes/Story/story_box.gd")
+const MAIN_MENU_PATH := "res://UI/Menus/MainMenu/main_menu.tscn"
 const STARTING_OFFER_SIZE := 4
 ## TEMPORARY testing aid: every level on the map can be picked. A yellow banner
 ## shows while it is on. Set to false before release.
@@ -114,7 +115,7 @@ func _show_map() -> void:
 
 
 func _available_encounters() -> Array[EncounterDefinition]:
-	if _run.defeated or encounters.is_empty():
+	if encounters.is_empty():
 		return []
 	if UNLOCK_ALL_LEVELS:
 		return encounters.duplicate()
@@ -134,15 +135,23 @@ func _start_battle(encounter: EncounterDefinition) -> void:
 
 
 func _on_battle_finished(won: bool, encounter: EncounterDefinition) -> void:
-	if won:
-		_run.cleared_encounters.append(encounter)
-		if encounter.is_boss:
-			var stage := _city_stage()
-			_show_city_story(stage, STORY_BOX.AFTER_BOSS[stage - 1], _show_map)
-			return
-	else:
-		_run.defeated = true
+	if not won:
+		_return_to_main_menu(GameEvents.RunResult.LOSE)
+		return
+	_run.cleared_encounters.append(encounter)
+	if encounter.is_boss:
+		var stage := _city_stage()
+		var next := _show_map
+		if encounter == encounters.back():
+			next = _return_to_main_menu.bind(GameEvents.RunResult.WIN)
+		_show_city_story(stage, STORY_BOX.AFTER_BOSS[stage - 1], next)
+		return
 	_show_map()
+
+
+func _return_to_main_menu(result: GameEvents.RunResult) -> void:
+	GameEvents.run_result = result
+	get_tree().change_scene_to_file(MAIN_MENU_PATH)
 
 
 ## Control screens (the map) go into the margin container; Node2D screens

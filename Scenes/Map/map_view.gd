@@ -61,10 +61,8 @@ func display(
 	_route = route
 	_available = available
 	_cleared = run.cleared_encounters
-	_retry.visible = run.defeated or available.is_empty()
-	if run.defeated:
-		_title.text = "Your army fell"
-	elif available.is_empty():
+	_retry.visible = available.is_empty()
+	if available.is_empty():
 		_title.text = "The city is yours"
 
 	var last_cleared := route.find(_cleared.back()) if not _cleared.is_empty() else -1

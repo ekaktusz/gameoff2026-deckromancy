@@ -24,6 +24,7 @@ func _check_gameplay() -> void:
 	var exit := menu.get_node("VBoxContainer/ExitButton") as Button
 	_expect(start.custom_minimum_size == Vector2(408, 100), "Match the Options button size")
 	_expect(exit.custom_minimum_size == start.custom_minimum_size, "Match Start and Exit sizes")
+	_expect(not menu.get_node("VBoxContainer/ResultMargin").visible, "Hide result on launch")
 	menu.free()
 	_check_portraits()
 	_check_abilities()
@@ -184,7 +185,7 @@ func _check_gameplay() -> void:
 	action.pressed.emit()
 	await _wait_for_action(action)
 	_expect(battle.round_number == 1 and battle.last_shift_count == 2, "Round one must shift")
-	_expect(popups.count("+1/+1") == 1, "Grave Hound shows +1/+1")
+	_expect(not popups.has("+1/+1"), "A swap alone no longer boosts Grave Hound")
 	_expect(popups.count("+1/+0") == 1, "Silt Guard's graveyard bonus raises attack only")
 	_expect(popups.count("+2/+2") == 1, "Rook Captain shows +2/+2 with two allies to its right")
 	_expect(rip_sparks[0] == 1, "Only the enemy death should send RiP sparks")
@@ -200,6 +201,10 @@ func _check_gameplay() -> void:
 	_expect(battle.graveyard.has(fallen) and fallen.marks == 1, "Fallen ally must enter the yard")
 	await _check_battle_yard(battle_view, battle, action, fallen, starters[1])
 	await _check_next_battle(game, battle_view, recruit)
+	current_scene = game
+	game._on_battle_finished(false, next_encounter)
+	await scene_changed
+	_check_result_banner("lose")
 	if not _failed:
 		print("Verified story scenes, map backgrounds, MARK layers, abilities, and round playback")
 	await create_timer(0.5, true, false, true).timeout
@@ -435,7 +440,7 @@ func _check_map_backgrounds(scene: PackedScene) -> void:
 	var yard_dimming := yard_art.get_node("Dimming") as ColorRect
 	_expect(not yard_dimming.visible, "Show both cemetery layers at full brightness")
 	var plants := yard_art.get_node("Plants") as Sprite2D
-	var graveyard := load("res://assets/backgrounds/temeto_00.png") as Texture2D
+	var graveyard := load("res://assets/backgrounds/temeto.png") as Texture2D
 	var plant_art := load("res://assets/backgrounds/temeto_00_noveny.png") as Texture2D
 	_expect(yard_art.is_visible_in_tree() and yard_art.texture == graveyard, "Show graveyard art")
 	_expect(plants.is_visible_in_tree() and plants.texture == plant_art, "Show the plant layer")
@@ -530,16 +535,13 @@ func _check_map_backgrounds(scene: PackedScene) -> void:
 	var stage := 0
 	var run: DeckRun = game.get("_run")
 	_expect(run.max_rp == 3, "Start with three RiP slots")
-	var boss_openings := [
-		"I knew I was on", "I kept pushing", "I knew I was getting", "I was exhausted"
-	]
+	var boss_openings := ["I knew I was on", "I kept pushing", "I knew I was getting"]
 	var boss_voices := [
 		"04_after_first_miniboss.ogg",
 		"05_after_second_miniboss.ogg",
 		"06_after_third_miniboss.ogg",
-		"07_after_final_boss.ogg",
 	]
-	for encounter: EncounterDefinition in game.encounters:
+	for encounter: EncounterDefinition in game.encounters.slice(0, -1):
 		stage += int(encounter.is_boss)
 		game._on_battle_finished(true, encounter)
 		_expect(run.max_rp == 3 + mini(stage, 3), "Gain a slot after each gatekeeper win")
@@ -565,7 +567,7 @@ func _check_map_backgrounds(scene: PackedScene) -> void:
 			)
 			await _dismiss_story(game)
 			_expect(not voice.playing, "Stop boss narration after fading")
-	_expect(stage == 4, "Darius must unlock city 04")
+	_expect(stage == 3, "All three gatekeepers unlock city 03")
 	var army := game.get_node("Screen/MapScene/Army") as Label
 	_expect(army.text.contains("3/6 RiP"), "Show the upgraded RiP capacity on the map")
 	run.add_rp(100)
@@ -588,8 +590,30 @@ func _check_map_backgrounds(scene: PackedScene) -> void:
 	await _dismiss_story(game)
 	game._show_map()
 	_expect(background.texture == city_start, "A new run must restore city 00")
-	root.remove_child(game)
-	game.queue_free()
+	restarted_run.cleared_encounters.assign(run.cleared_encounters)
+	current_scene = game
+	game._on_battle_finished(true, game.encounters.back())
+	var city_end := load("res://assets/backgrounds/city_04.png") as Texture2D
+	_expect(background.texture == city_end, "Darius must unlock city 04")
+	_check_story_voice(voice, "07_after_final_boss.ogg")
+	_expect(_story_text(game).begins_with("I was exhausted"), "Show the final boss story")
+	_expect(current_scene == game, "Wait for the final story to finish")
+	await _dismiss_story(game)
+	await scene_changed
+	_check_result_banner("win")
+	current_scene.queue_free()
+	current_scene = null
+
+
+func _check_result_banner(result: String) -> void:
+	var margin := current_scene.get_node("VBoxContainer/ResultMargin") as MarginContainer
+	var banner := margin.get_node("Result") as TextureRect
+	var logo := current_scene.get_node("VBoxContainer/Logo") as TextureRect
+	var atlas := banner.texture as AtlasTexture
+	_expect(banner.is_visible_in_tree(), "Show the %s banner in the main menu" % result)
+	_expect(atlas.atlas.resource_path == "res://assets/%s.png" % result, "Use %s art" % result)
+	_expect(margin.get_index() < logo.get_index(), "Place the result above the logo")
+	_expect(banner.size.y == logo.size.y + 30.0, "Make the result 30 px taller than the logo")
 
 
 func _check_story_voice(voice: AudioStreamPlayer, file: String) -> void:
@@ -872,12 +896,11 @@ func _check_abilities() -> void:
 		shifts.size() == 2 and battle.allies[3] == crow, "Only the crow should initiate a shift"
 	)
 	_expect(battle.allies[4] == ram, "A bird can swap with the ram")
-	for event in battle.plan_bonuses(shifts):
+	for event in battle.plan_bonuses():
 		event.unit.set_battle_bonus(event.amount)
 	_expect(run.army[0].battle_bonus == 1, "Silt Guard counts graveyard cards")
 	_expect(run.army[1].battle_bonus == 2, "Shell Mender counts only its allies' MARKs")
 	_expect(run.army[2].battle_bonus == 8, "Carapace Hexer gains four per own MARK")
-	_expect(ram.battle_bonus == 0, "Gutter Ram skips growth in a round when it moves")
 
 	var silt_guard := run.army[0]
 	silt_guard.take_damage(2)
@@ -886,14 +909,14 @@ func _check_abilities() -> void:
 		shifts = battle.begin_round()
 		_expect(silt_guard.battle_bonus == 0, "Previous graveyard bonuses expire each round")
 		_expect(silt_guard.combat_hp() == remaining_hp, "Base HP damage persists")
-		for event in battle.plan_bonuses(shifts):
+		for event in battle.plan_bonuses():
 			event.unit.set_battle_bonus(event.amount)
 		_expect(silt_guard.combat_hp() == remaining_hp, "Graveyard bonus must not add HP")
 		_expect(
 			silt_guard.combat_attack() == silt_guard.attack + 1, "Graveyard bonus attack refreshes"
 		)
 		_expect(battle.allies[4 - round_index] == crow, "Ash Crow shifts left again each round")
-		_expect(ram.battle_bonus == round_index - 1, "Gutter Ram grows each round it stays put")
+		_expect(ram.battle_bonus == 0, "Gutter Ram no longer grows while staying put")
 
 
 func _check_graveyard_persistence() -> void:
@@ -932,15 +955,15 @@ func _check_deaths() -> void:
 	var doomed := (DOOMED_JACKDAW as UnitDefinition).duplicate()
 	doomed.ability = UnitDefinition.Ability.DIE_IF_BLOCKED
 	var encounter := EncounterDefinition.new()
-	for holder in [stationary, ram]:
-		encounter.enemies.assign([holder, doomed])
-		var run := DeckRun.new()
-		run.army.append(UnitState.new(stationary))
-		var battle := BattleState.new(run, encounter)
-		var shifts := battle.begin_round()
-		_expect(shifts.size() == 1 and battle.enemies[0].definition == doomed, "Jackdaw jumps left")
-		_expect(battle.enemies[1].definition == holder, "Jump leaves the stationary unit in place")
-		_expect(battle.plan_shift_deaths(shifts).is_empty(), "Successful jump saves the Jackdaw")
+	for blocker in [stationary, ram]:
+		encounter.enemies.assign([blocker, doomed])
+		var jump_run := DeckRun.new()
+		jump_run.army.append(UnitState.new(stationary))
+		var jump_battle := BattleState.new(jump_run, encounter)
+		var jump_shifts := jump_battle.begin_round()
+		var landing := 0 if blocker == stationary else 1
+		_expect(jump_battle.enemies[landing].definition == doomed, "Jump over Ward, swap with Ram")
+		_expect(jump_battle.plan_shift_deaths(jump_shifts).is_empty(), "A move saves the Jackdaw")
 
 	for marks in [0, 1]:
 		var doomed_column := 3

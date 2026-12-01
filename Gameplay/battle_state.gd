@@ -96,51 +96,51 @@ func plan_shift_deaths(shifts: Array[BattleEvent]) -> Array[BattleEvent]:
 	return events
 
 
-func plan_bonuses(shifts: Array[BattleEvent]) -> Array[BattleEvent]:
+func plan_bonuses() -> Array[BattleEvent]:
 	var events: Array[BattleEvent] = []
-	var moves := {}
-	for event in shifts:
-		moves[event.unit] = event
 	for side: int in [BattleEvent.Side.ALLY, BattleEvent.Side.ENEMY]:
 		var row := allies if side == BattleEvent.Side.ALLY else enemies
 		var marks := 0
+		var mammals := 0
 		for unit in row:
 			if unit != null:
 				marks += unit.marks
+				mammals += int(unit.faction() == UnitDefinition.Faction.MAMMAL)
 		for column in COLUMN_COUNT:
 			var unit := row[column]
 			if unit == null or unit.is_poop_warrior():
 				continue
-			var move: BattleEvent = moves.get(unit)
 			var ability := unit.definition.battle_ability(side == BattleEvent.Side.ENEMY)
-			var bonus := _round_bonus(ability, unit, row, column, marks, move)
+			var bonus := _round_bonus(ability, unit, row, column, marks, mammals)
 			if bonus != unit.battle_bonus:
 				events.append(BattleEvent.new(BattleEvent.Kind.BONUS, side, unit, column, bonus))
 	return events
 
 
-## Each living TEAM_HP unit gives every other unit on its side TEAM_HP_BONUS HP
-## for good, once per round. Apply each event with apply_heal().
+## Ash Crow and Darius grant lasting HP to their eligible teammates each round.
 func plan_team_hp() -> Array[BattleEvent]:
 	var events: Array[BattleEvent] = []
 	for side: int in [BattleEvent.Side.ALLY, BattleEvent.Side.ENEMY]:
 		var row := allies if side == BattleEvent.Side.ALLY else enemies
 		for giver in row:
+			if giver == null or giver.is_poop_warrior():
+				continue
+			var ability := giver.definition.battle_ability(side == BattleEvent.Side.ENEMY)
 			if (
-				giver == null
-				or giver.is_poop_warrior()
-				or (
-					giver.definition.battle_ability(side == BattleEvent.Side.ENEMY)
-					!= UnitDefinition.Ability.TEAM_HP
-				)
+				ability
+				not in [UnitDefinition.Ability.TEAM_HP, UnitDefinition.Ability.SHIFT_BIRD_HP]
 			):
 				continue
 			for column in COLUMN_COUNT:
 				var unit := row[column]
-				if unit != null and unit != giver:
-					events.append(
-						BattleEvent.new(BattleEvent.Kind.HEAL, side, unit, column, TEAM_HP_BONUS)
-					)
+				if unit == null or unit == giver:
+					continue
+				var amount := TEAM_HP_BONUS
+				if ability == UnitDefinition.Ability.SHIFT_BIRD_HP:
+					if unit.faction() != UnitDefinition.Faction.BIRD:
+						continue
+					amount = 2
+				events.append(BattleEvent.new(BattleEvent.Kind.HEAL, side, unit, column, amount))
 	return events
 
 
@@ -154,7 +154,7 @@ func _round_bonus(
 	row: Array[UnitState],
 	column: int,
 	marks: int,
-	move: BattleEvent,
+	mammals: int,
 ) -> int:
 	var bonus := 0
 	match ability:
@@ -168,10 +168,8 @@ func _round_bonus(
 			for index in range(column + 1, COLUMN_COUNT):
 				if row[index] != null:
 					bonus += 1
-		UnitDefinition.Ability.SWAP_GROWTH:
-			bonus = unit.battle_bonus + int(move != null and move.swapped)
-		UnitDefinition.Ability.HOLD_GROWTH:
-			bonus = unit.battle_bonus + int(move == null)
+		UnitDefinition.Ability.MAMMAL_PACK:
+			bonus = mammals - 1
 	return bonus
 
 
@@ -215,7 +213,7 @@ func _alive(unit: UnitState, dead: Dictionary[UnitState, bool]) -> UnitState:
 	return null if unit == null or dead.has(unit) else unit
 
 
-## A unit with nobody across strikes the empty lane, or the soaker on the other side.
+## A unit with nobody across can only strike an opposing soaker.
 func _plan_solo(
 	column: int,
 	is_ally: bool,
@@ -256,12 +254,12 @@ func _plan_strike(
 	var soaker := _soaker_column(targets, not is_ally, dead)
 	if soaker != -1:
 		target_column = soaker
-	var target: UnitState = targets[target_column] if target_column != -1 else null
+	if target_column == -1:
+		return null
+	var target: UnitState = targets[target_column]
 	var event := _attack_event(side, attacker, target, column)
-	event.to_column = target_column if target_column != -1 else column
+	event.to_column = target_column
 	events.append(event)
-	if target == null:
-		return event
 	damage[target] = damage.get(target, 0) + event.amount
 	if (
 		attacker.is_poop_warrior()
@@ -305,6 +303,8 @@ func _plan_deaths(
 	dead: Dictionary[UnitState, bool],
 ) -> void:
 	for strike in strikes:
+		if strike == null:
+			continue
 		var target := strike.target
 		if target == null or dead.has(target) or target.combat_hp() > damage[target]:
 			continue
@@ -385,9 +385,16 @@ func _valid_column(column: int) -> bool:
 
 
 func _attack_event(side: int, attacker: UnitState, defender: UnitState, column: int) -> BattleEvent:
-	var event := BattleEvent.new(
-		BattleEvent.Kind.ATTACK, side, attacker, column, attacker.combat_attack()
-	)
+	var damage := attacker.combat_attack()
+	if defender != null and not attacker.is_poop_warrior():
+		match attacker.definition.battle_ability(side == BattleEvent.Side.ENEMY):
+			UnitDefinition.Ability.ANCHORED_ANTI_BIRD:
+				if defender.faction() == UnitDefinition.Faction.BIRD:
+					damage *= 2
+			UnitDefinition.Ability.ANTI_BUG:
+				if defender.faction() == UnitDefinition.Faction.BUG:
+					damage += 4
+	var event := BattleEvent.new(BattleEvent.Kind.ATTACK, side, attacker, column, damage)
 	event.target = defender
 	return event
 
@@ -435,7 +442,7 @@ func _shift_row(row: Array[UnitState], side: int, events: Array[BattleEvent]) ->
 
 ## Units with SHIFT_TO_STRONGEST or SHIFT_TO_MIGHTIEST step in front of the
 ## opposing unit with the most HP or attack, swapping with whoever stands there.
-## An ANCHORED unit in the way stays put and the shift is refused.
+## A Bone Ward in the way stays put and the shift is refused.
 func _shift_to_targets(
 	row: Array[UnitState], foes: Array[UnitState], side: int, events: Array[BattleEvent]
 ) -> void:
@@ -488,12 +495,11 @@ func _best_column(row: Array[UnitState], from_column: int, score: Callable) -> i
 
 func _is_anchored(unit: UnitState, side: int) -> bool:
 	var ability := unit.definition.battle_ability(side == BattleEvent.Side.ENEMY)
-	return ability == UnitDefinition.Ability.ANCHORED
+	return ability == UnitDefinition.Ability.ANCHORED_ANTI_BIRD
 
 
 func _is_holding(unit: UnitState) -> bool:
 	return (
 		unit.is_poop_warrior()
-		or unit.definition.ability == UnitDefinition.Ability.HOLD_GROWTH
 		or (not unit.definition.shifts_left() and not unit.definition.can_be_displaced())
 	)
