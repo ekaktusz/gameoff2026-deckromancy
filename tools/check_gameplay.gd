@@ -8,6 +8,7 @@ const DOOMED_JACKDAW := preload("res://Gameplay/Units/doomed_jackdaw.tres")
 const GRAVE_HOUND := preload("res://Gameplay/Units/grave_hound.tres")
 const ROOK_CAPTAIN := preload("res://Gameplay/Units/rook_captain.tres")
 const BUTTON_TEXTURE := preload("res://assets/ui/button.png")
+const ABILITY_CHECKS := preload("res://tools/ability_checks.gd")
 
 var _failed := false
 
@@ -28,7 +29,7 @@ func _check_gameplay() -> void:
 	menu.free()
 	_check_portraits()
 	_check_abilities()
-	load("res://tools/ability_checks.gd").new(_expect).run()
+	ABILITY_CHECKS.new(_expect).run()
 	_check_screen_shake()
 	_check_deaths()
 	_check_graveyard_persistence()
@@ -89,7 +90,11 @@ func _check_gameplay() -> void:
 	_expect(run.army.is_empty(), "Clicking a starting card must not raise it")
 	_expect(continue_button.disabled, "An empty army cannot enter the city")
 	var army_slots = yard.get_node("ArmySlots")
-	_pointer(yard.card_global_position(starters[1]), army_slots.slot_position(1))
+	var starter_point: Vector2 = yard.card_global_position(starters[1])
+	var starter_slot: Vector2 = army_slots.slot_position(1)
+	_pointer(starter_point, starter_slot, false, true, true)
+	_expect(run.army.is_empty(), "A cancelled touch drag cannot raise a card")
+	_pointer(starter_point, starter_slot, false, true)
 	_pointer(yard.card_global_position(starters[0]), army_slots.slot_position(1))
 	_expect(run.army.size() == 1, "An occupied starting slot must reject a drop")
 	_expect(not continue_button.disabled, "One starter is enough to enter the city")
@@ -427,9 +432,11 @@ func _check_map_backgrounds(scene: PackedScene) -> void:
 	var mark_color := Color(0.65, 1.0, 0.36).to_html(false)
 	_expect(copy.text.contains("[color=#%s]City[/color]" % mark_color), "Use the MARK green")
 	var centre := root.get_visible_rect().get_center()
-	_pointer(centre, centre)
-	_expect(_story_text(game) == intro, "A single click cannot dismiss story")
-	await _dismiss_story(game)
+	_pointer(centre, centre, false, true)
+	_expect(panel.visible, "A single tap cannot dismiss story")
+	_pointer(centre, centre, false, true)
+	_expect(not panel.visible and voice.playing, "A double tap starts the narration fade")
+	await game.get_node("StoryBox").dismissed
 	_expect(_story_text(game).begins_with("I got some"), "Show the cemetery story next")
 	_check_story_voice(voice, "02_cemetery.ogg")
 	_expect(
@@ -712,23 +719,14 @@ func _check_battle_yard(
 	_expect(battle.allies[0] == ally and ally.marks == 3, "Sacrificed allies can be raised again")
 
 
-func _pointer(from: Vector2, to: Vector2, double_click: bool = false) -> void:
-	var press := InputEventMouseButton.new()
-	press.button_index = MOUSE_BUTTON_LEFT
-	press.button_mask = MOUSE_BUTTON_MASK_LEFT
-	press.pressed = true
-	press.double_click = double_click
-	press.position = from
-	root.push_input(press, true)
-	if from != to:
-		var move := InputEventMouseMotion.new()
-		move.button_mask = MOUSE_BUTTON_MASK_LEFT
-		move.position = to
-		root.push_input(move, true)
-	var release := InputEventMouseButton.new()
-	release.button_index = MOUSE_BUTTON_LEFT
-	release.position = to
-	root.push_input(release, true)
+func _pointer(
+	from: Vector2,
+	to: Vector2,
+	double_click: bool = false,
+	touch: bool = false,
+	canceled: bool = false
+) -> void:
+	ABILITY_CHECKS.pointer(root, from, to, double_click, touch, canceled)
 
 
 func _wait_for_action(action: Button) -> void:

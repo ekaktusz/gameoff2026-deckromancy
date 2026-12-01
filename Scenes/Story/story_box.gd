@@ -47,9 +47,14 @@ const CITY_VOICE := [
 ]
 const CEMETERY_VOICE := preload("res://assets/voice/02_cemetery.ogg")
 const VOICE_FADE_TIME := 0.12
+const DOUBLE_TAP_MS := 400
+const TAP_RADIUS := 32.0
 
 var _dimming: CanvasItem
 var _fade: Tween
+var _tap_start := Vector2.INF
+var _last_tap := Vector2.INF
+var _last_tap_ms := -DOUBLE_TAP_MS
 
 @onready var _panel: PanelContainer = $Margin/Panel
 @onready var _margin: MarginContainer = $Margin
@@ -60,6 +65,8 @@ var _fade: Tween
 func display(
 	text: String, dimming: CanvasItem, voice: AudioStream = null, centered: bool = false
 ) -> void:
+	_tap_start = Vector2.INF
+	_last_tap = Vector2.INF
 	var mark_tag := "[color=#%s]" % Card2D.MARK_COLOR.to_html(false)
 	_copy.text = text.replace("[mark]", mark_tag).replace("[/mark]", "[/color]")
 	_margin.add_theme_constant_override("margin_left", 0 if centered else 40)
@@ -106,14 +113,39 @@ func _finish_dismissal() -> void:
 
 func _gui_input(event: InputEvent) -> void:
 	var click := event as InputEventMouseButton
-	if click != null and click.button_index == MOUSE_BUTTON_LEFT and click.pressed:
-		accept_event()
-		if not click.double_click or _fade != null:
-			return
-		if not _voice.playing:
-			_finish_dismissal()
-			return
-		_panel.hide()
-		_fade = create_tween()
-		_fade.tween_property(_voice, "volume_linear", 0.0, VOICE_FADE_TIME)
-		_fade.tween_callback(_finish_dismissal)
+	if click == null or click.button_index != MOUSE_BUTTON_LEFT:
+		return
+	var double_click := click.pressed and click.double_click
+	if click.device == InputEvent.DEVICE_ID_EMULATION:
+		double_click = _is_double_tap(click)
+	elif not click.pressed:
+		return
+	accept_event()
+	if not double_click or _fade != null:
+		return
+	if not _voice.playing:
+		_finish_dismissal()
+		return
+	_panel.hide()
+	_fade = create_tween()
+	_fade.tween_property(_voice, "volume_linear", 0.0, VOICE_FADE_TIME)
+	_fade.tween_callback(_finish_dismissal)
+
+
+func _is_double_tap(click: InputEventMouseButton) -> bool:
+	# ponytail: Use Godot's emulated pointer. Web touch events may lack a double-tap flag.
+	if click.pressed:
+		_tap_start = click.position
+		return false
+	var start := _tap_start
+	_tap_start = Vector2.INF
+	if click.is_canceled() or start.distance_to(click.position) > TAP_RADIUS:
+		_last_tap = Vector2.INF
+		return false
+	var now := Time.get_ticks_msec()
+	var double_tap := (
+		now - _last_tap_ms <= DOUBLE_TAP_MS and _last_tap.distance_to(click.position) <= TAP_RADIUS
+	)
+	_last_tap = click.position
+	_last_tap_ms = now
+	return double_tap
